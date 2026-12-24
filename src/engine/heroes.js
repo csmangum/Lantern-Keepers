@@ -187,7 +187,7 @@ export function createHero(color, input = {}) {
     for (const skill of SKILLS) {
       const value = input.skills[skill];
       if (typeof value === 'number') {
-        skills[skill] = value;
+        skills[skill] = Math.max(0, Math.min(SKILL_MAX, value));
       }
     }
   }

@@ -55,11 +55,28 @@ export function resolveNext(step, flags) {
   if (typeof step.next === 'string') return step.next;
   if (!Array.isArray(step.next)) return null;
   const match = step.next.find((variant) => variant && !variant.default && matchesCondition(variant.when, flags));
-  if (match && typeof match.text === 'string') return match.text;
   if (match && typeof match.goto === 'string') return match.goto;
   const fallback = step.next.find((variant) => variant && variant.default);
   if (fallback && typeof fallback.goto === 'string') return fallback.goto;
-  if (fallback && typeof fallback.text === 'string') return fallback.text;
+  return null;
+}
+
+/**
+ * Resolve a conditional scene (or after-scene) against flags.
+ *
+ * @param {unknown} value
+ * @param {Record<string, unknown>} flags
+ * @returns {object | null}
+ */
+export function resolveScene(value, flags) {
+  if (value == null) return null;
+  if (!Array.isArray(value)) {
+    return typeof value === 'object' ? /** @type {object} */ (value) : null;
+  }
+  const match = value.find((variant) => variant && !variant.default && matchesCondition(variant.when, flags));
+  if (match && match.scene && typeof match.scene === 'object') return match.scene;
+  const fallback = value.find((variant) => variant && variant.default);
+  if (fallback && fallback.scene && typeof fallback.scene === 'object') return fallback.scene;
   return null;
 }
 
@@ -207,8 +224,8 @@ function validateStepShape(step, errors) {
         errors.push(`Chapter step "${id}": obstacle steps need options`);
       } else {
         const keys = Object.keys(step.options);
-        if (keys.length < 3) {
-          errors.push(`Chapter step "${id}": obstacle steps need at least 3 skill options`);
+        if (keys.length < 4) {
+          errors.push(`Chapter step "${id}": obstacle steps need 4 skill options`);
         }
         for (const key of keys) {
           if (!SKILLS.includes(/** @type {import('./types.js').SkillName} */ (key))) {
@@ -267,9 +284,6 @@ function collectNextRefs(step) {
   } else if (Array.isArray(step.next)) {
     for (const variant of step.next) {
       if (variant && typeof variant.goto === 'string') refs.push(variant.goto);
-      if (variant && typeof variant.text === 'string' && variant.goto == null && variant.default) {
-        refs.push(variant.text);
-      }
     }
   }
   if (Array.isArray(step.choices)) {

@@ -75,5 +75,16 @@ export function viewOf(state, chapter) {
 export function passAndPick(state, chapter, action, faces) {
   let next = play(state, { type: 'pass-lantern' }, chapter, faces);
   next = play(next, { type: 'choose-action', ...action }, chapter, faces);
+  if (next.phase === 'action-chosen') {
+    next = play(next, { type: 'roll' }, chapter, faces);
+  }
+  return next;
+}
+
+export function chooseAndRoll(state, chapter, action, faces) {
+  let next = play(state, { type: 'choose-action', ...action }, chapter, faces);
+  if (next.phase === 'action-chosen') {
+    next = play(next, { type: 'roll' }, chapter, faces);
+  }
   return next;
 }

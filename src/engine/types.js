@@ -170,6 +170,7 @@
  * @property {string | null} choiceId
  * @property {boolean} finished
  * @property {string | null} campfireReturnPhase
+ * @property {string[]} grantedSteps
  *
  * @typedef {object} GameAction
  * @property {string} type

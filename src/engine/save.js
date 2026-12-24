@@ -98,5 +98,6 @@ function normalizeState(data) {
     choiceId: typeof data.choiceId === 'string' ? data.choiceId : null,
     finished: Boolean(data.finished),
     campfireReturnPhase: typeof data.campfireReturnPhase === 'string' ? data.campfireReturnPhase : null,
+    grantedSteps: Array.isArray(data.grantedSteps) ? [...data.grantedSteps] : [],
   };
 }

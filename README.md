@@ -58,7 +58,10 @@ Save state includes `version: 2`. Version 1 saves stored flames as `lanternFlame
 - Honey buns can be eaten at any time with `{ type: 'eat-honey-bun' }`. A step may grant buns with `honeyBuns: 2`.
 - When flames hit 0 for any reason, including giving Smudge the last flame, the campfire phase restores 4.
 - Together is driven by timestamped finger events: 1700ms all-four hold, 3500ms grace after a lift.
-- Obstacle flames settle when leaving the `rolled` phase, and the settled flag is saved so resume cannot charge twice.
+- Obstacle phases are `pass-lantern` → `pick-action` → `action-chosen` → `rolled` → `outcome`. Dice are stored at `rolled`, and flames settle when leaving that phase, so resume cannot re-roll or charge twice.
+- Choice `set` flags win over the choice id, so Smudge outcomes stay `invited` / `light` / `promised`.
+- Conditional `scene` and `after` arrays resolve from flags the same way text does.
+- Step grants such as bakery honey buns apply once per step id, even if a hub is re-entered.
 
 ## Prototype
 

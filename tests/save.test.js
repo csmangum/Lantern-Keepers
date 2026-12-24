@@ -16,6 +16,7 @@ describe('save migration', () => {
     let state = startGame(chapter);
     state = play(state, { type: 'pass-lantern' }, chapter);
     state = play(state, { type: 'choose-action', skill: 'strong' }, chapter, [6, 6, 6]);
+    state = play(state, { type: 'roll' }, chapter, [6, 6, 6]);
 
     const v1 = {
       version: 1,

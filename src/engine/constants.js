@@ -44,6 +44,7 @@ export const PHASES = /** @type {const} */ ([
   'pick-location',
   'pass-lantern',
   'pick-action',
+  'action-chosen',
   'rolled',
   'outcome',
   'campfire',

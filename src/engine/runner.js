@@ -12,6 +12,7 @@ import {
   getStep,
   loadChapter,
   resolveNext,
+  resolveScene,
   resolveText,
   shouldSkipStep,
   unfinishedLocations,
@@ -73,6 +74,7 @@ export function createGame({ chapter, heroes, flags = {} }) {
     choiceId: null,
     finished: false,
     campfireReturnPhase: null,
+    grantedSteps: [],
   };
   return enterStep(state, loaded, loaded.start);
 }
@@ -95,35 +97,47 @@ export function dispatch(state, action, chapter, rng) {
     throw new Error('The chapter is already finished');
   }
 
+  let next = cloneState(state);
+  if (!next.finished && needsCampfire(next.flames) && next.phase !== 'campfire') {
+    next.campfireReturnPhase = next.campfireReturnPhase || next.phase;
+    next.phase = 'campfire';
+    return next;
+  }
+  if (next.phase === 'campfire' && action.type !== 'continue') {
+    throw new Error('The campfire scene is waiting');
+  }
+
   switch (action.type) {
     case 'continue':
-      return continueGame(cloneState(state), loaded);
+      return continueGame(next, loaded);
     case 'pass-lantern':
-      return acknowledgePass(cloneState(state), loaded);
+      return acknowledgePass(next, loaded);
     case 'choose-action':
-      return chooseAction(cloneState(state), loaded, action, rng);
+      return chooseAction(next, loaded, action, rng);
+    case 'roll':
+      return rollChosenAction(next, loaded, rng);
     case 'reroll':
-      return rerollObstacle(cloneState(state), loaded, rng);
+      return rerollObstacle(next, loaded, rng);
     case 'choose-mix':
-      return chooseMix(cloneState(state), loaded, action);
+      return chooseMix(next, loaded, action);
     case 'choose':
-      return chooseStory(cloneState(state), loaded, action);
+      return chooseStory(next, loaded, action);
     case 'choose-location':
-      return chooseLocation(cloneState(state), loaded, action);
+      return chooseLocation(next, loaded, action);
     case 'submit-runes':
-      return submitRunes(cloneState(state), loaded, action);
+      return submitRunes(next, loaded, action);
     case 'gust-roll':
-      return gustRoll(cloneState(state), loaded, rng);
+      return gustRoll(next, loaded, rng);
     case 'together-event':
-      return togetherEvent(cloneState(state), loaded, action);
+      return togetherEvent(next, loaded, action);
     case 'together-tick':
-      return togetherEvent(cloneState(state), loaded, { type: 'together-tick', at: action.at });
+      return togetherEvent(next, loaded, { type: 'together-tick', at: action.at });
     case 'grow':
-      return growHero(cloneState(state), loaded, action);
+      return growHero(next, loaded, action);
     case 'eat-honey-bun':
-      return eatHoneyBun(cloneState(state));
+      return eatHoneyBun(next);
     case 'grant-honey-buns':
-      return grantHoneyBuns(cloneState(state), action);
+      return grantHoneyBuns(next, action);
     default:
       throw new Error(`Unknown action: ${action.type}`);
   }
@@ -165,7 +179,8 @@ export function getView(state, chapter) {
     hero,
     text: resolveText(step.text, state.flags),
     ask: resolveText(step.ask, state.flags),
-    scene: step.scene || null,
+    scene: resolveScene(step.scene, state.flags),
+    after: state.phase === 'outcome' ? resolveScene(step.after, state.flags) : null,
   };
 
   if (state.phase === 'pass-lantern') {
@@ -265,8 +280,8 @@ export function advanceTurn(state) {
  */
 export function smudgeGustBonus(flags) {
   const outcome = flags.smudge;
-  if (outcome === 'invited' || outcome === 'light') return SMUDGE_GUST_HELP_FULL;
-  if (outcome === 'promised') return SMUDGE_GUST_HELP_PROMISED;
+  if (outcome === 'invited' || outcome === 'invite' || outcome === 'light') return SMUDGE_GUST_HELP_FULL;
+  if (outcome === 'promised' || outcome === 'promise') return SMUDGE_GUST_HELP_PROMISED;
   return 0;
 }
 
@@ -303,7 +318,11 @@ function enterStep(state, chapter, stepId) {
     state.grow = null;
     state.choiceId = null;
     state.campfireReturnPhase = null;
-    applyStepGrants(state, step);
+    if (!Array.isArray(state.grantedSteps)) state.grantedSteps = [];
+    if (!state.grantedSteps.includes(step.id)) {
+      applyStepGrants(state, step);
+      state.grantedSteps.push(step.id);
+    }
     return beginStep(state, chapter, step);
   }
   state.stepId = null;
@@ -392,8 +411,11 @@ function beginStep(state, chapter, step) {
       state.together = createTogetherState();
       return state;
     case 'grow':
-      state.phase = 'pass-lantern';
       state.grow = { heroIndex: 0 };
+      state.phase = 'pass-lantern';
+      if (growableSkills(state.heroes[0]).length === 0) {
+        return beginGrowPick(state, chapter);
+      }
       return state;
     default: {
       const exhaustive = /** @type {never} */ (step.type);
@@ -499,8 +521,7 @@ function acknowledgePass(state, chapter) {
     return state;
   }
   if (step.type === 'grow') {
-    state.phase = 'grow-pick';
-    return state;
+    return beginGrowPick(state, chapter);
   }
   throw new Error(`Pass-lantern is not used on ${step.type} steps`);
 }
@@ -512,7 +533,7 @@ function acknowledgePass(state, chapter) {
  * @param {import('./types.js').Rng} rng
  * @returns {import('./types.js').GameState}
  */
-function chooseAction(state, chapter, action, rng) {
+function chooseAction(state, chapter, action, _rng) {
   const step = getStep(chapter, state.stepId);
   if (step.type !== 'obstacle' || state.phase !== 'pick-action') {
     throw new Error('No obstacle action is waiting');
@@ -556,25 +577,52 @@ function chooseAction(state, chapter, action, rng) {
     helper = heroById(state.heroes, action.helperId);
   }
 
-  const rolled = rollObstacle({
-    rng,
-    hero,
-    skill,
-    actOut: Boolean(action.actOut),
-    helper,
-    goBig: Boolean(action.goBig),
-  });
-
   pending.skill = skill;
   pending.actOut = Boolean(action.actOut);
   pending.helperId = helper ? helper.id : null;
   pending.goBig = Boolean(action.goBig);
   pending.special = false;
+  pending.dice = [];
+  pending.sparks = 0;
+  pending.success = false;
+  pending.settled = false;
+  pending.flameDelta = 0;
+  state.obstacle = pending;
+  state.phase = 'action-chosen';
+  return state;
+}
+
+/**
+ * Roll the previously chosen obstacle action. Resume at action-chosen rolls once.
+ *
+ * @param {import('./types.js').GameState} state
+ * @param {import('./types.js').Chapter} chapter
+ * @param {import('./types.js').Rng} rng
+ * @returns {import('./types.js').GameState}
+ */
+function rollChosenAction(state, chapter, rng) {
+  const step = getStep(chapter, state.stepId);
+  if (step.type !== 'obstacle' || state.phase !== 'action-chosen' || !state.obstacle) {
+    throw new Error('No chosen obstacle action is waiting to be rolled');
+  }
+  const pending = state.obstacle;
+  if (!pending.skill) {
+    throw new Error('The chosen skill is missing');
+  }
+  const hero = currentHero(state);
+  const helper = pending.helperId ? heroById(state.heroes, pending.helperId) : null;
+  const rolled = rollObstacle({
+    rng,
+    hero,
+    skill: pending.skill,
+    actOut: pending.actOut,
+    helper,
+    goBig: pending.goBig,
+  });
   pending.dice = rolled.dice;
   pending.sparks = rolled.sparks;
   pending.success = rolled.success;
   pending.settled = false;
-  pending.flameDelta = 0;
   state.obstacle = pending;
   state.phase = 'rolled';
   return state;
@@ -716,11 +764,11 @@ function chooseStory(state, chapter, action) {
     throw new Error(`Unknown choice: ${action.choiceId}`);
   }
   state.choiceId = choice.id;
-  if (choice.set) {
-    state.flags = { ...state.flags, ...choice.set };
-  }
   if (step.flag) {
     state.flags[step.flag] = choice.id;
+  }
+  if (choice.set) {
+    state.flags = { ...state.flags, ...choice.set };
   }
   if (typeof choice.honeyBuns === 'number') {
     state.honeyBuns += choice.honeyBuns;
@@ -877,6 +925,25 @@ function growHero(state, chapter, action) {
   if (state.grow.heroIndex < state.heroes.length) {
     state.phase = 'pass-lantern';
     return state;
+  }
+  return leaveStep(state, chapter, step);
+}
+
+/**
+ * Enter grow-pick, skipping heroes who already have every skill at 4.
+ *
+ * @param {import('./types.js').GameState} state
+ * @param {import('./types.js').Chapter} chapter
+ * @returns {import('./types.js').GameState}
+ */
+function beginGrowPick(state, chapter) {
+  const step = getStep(chapter, state.stepId);
+  while (state.grow && state.grow.heroIndex < state.heroes.length) {
+    if (growableSkills(state.heroes[state.grow.heroIndex]).length > 0) {
+      state.phase = 'grow-pick';
+      return state;
+    }
+    state.grow.heroIndex += 1;
   }
   return leaveStep(state, chapter, step);
 }

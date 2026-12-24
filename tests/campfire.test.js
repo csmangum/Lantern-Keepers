@@ -8,6 +8,7 @@ describe('campfire', () => {
     state = { ...state, flames: 1 };
     state = play(state, { type: 'pass-lantern' }, chapter);
     state = play(state, { type: 'choose-action', skill: 'kind' }, chapter, [1]);
+    state = play(state, { type: 'roll' }, chapter, [1]);
     state = play(state, { type: 'continue' }, chapter);
     expect(state.flames).toBe(0);
     expect(state.phase).toBe('campfire');

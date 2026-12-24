@@ -89,6 +89,7 @@ export {
 export {
   matchesCondition,
   resolveText,
+  resolveScene,
   resolveNext,
   getStep,
   validateChapter,

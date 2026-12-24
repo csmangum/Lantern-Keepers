@@ -50,6 +50,8 @@ describe('flames', () => {
     let state = startGame(chapter);
     state = play(state, { type: 'pass-lantern' }, chapter);
     state = play(state, { type: 'choose-action', skill: 'kind' }, chapter, [1]);
+    expect(state.phase).toBe('action-chosen');
+    state = play(state, { type: 'roll' }, chapter, [1]);
     expect(state.phase).toBe('rolled');
     expect(state.flames).toBe(5);
     state = play(state, { type: 'continue' }, chapter);

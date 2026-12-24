@@ -5,7 +5,7 @@ import {
   getView,
   serializeState,
 } from '../src/engine/index.js';
-import { obstacleChapter, play, startGame } from './helpers.js';
+import { chooseAndRoll, obstacleChapter, play, startGame } from './helpers.js';
 
 describe('story runner', () => {
   it('shows Pass the lantern before each obstacle turn and rotates heroes in order', () => {
@@ -34,7 +34,7 @@ describe('story runner', () => {
     expect(view.prompt).toBe('Pass the lantern to Ember.');
 
     state = play(state, { type: 'pass-lantern' }, chapter);
-    state = play(state, { type: 'choose-action', skill: 'strong' }, chapter, [6, 6, 6]);
+    state = chooseAndRoll(state, chapter, { skill: 'strong' }, [6, 6, 6]);
     state = play(state, { type: 'continue' }, chapter);
     state = play(state, { type: 'continue' }, chapter);
 
@@ -85,7 +85,7 @@ describe('story runner', () => {
       heroes: [{ readingStyle: 'picture' }, {}, {}, {}],
     });
     state = play(state, { type: 'pass-lantern' }, chapter);
-    state = play(state, { type: 'choose-action', skill: 'strong' }, chapter, [1, 1, 1]);
+    state = chooseAndRoll(state, chapter, { skill: 'strong' }, [1, 1, 1]);
     expect(state.obstacle.success).toBe(false);
     expect(getView(state, chapter).canReroll).toBe(true);
     state = play(state, { type: 'reroll' }, chapter, [6, 6, 6]);
@@ -99,7 +99,7 @@ describe('story runner', () => {
     const chapter = obstacleChapter();
     let state = startGame(chapter);
     state = play(state, { type: 'pass-lantern' }, chapter);
-    state = play(state, { type: 'choose-action', skill: 'strong', goBig: true }, chapter, [6, 6, 1]);
+    state = chooseAndRoll(state, chapter, { skill: 'strong', goBig: true }, [6, 6, 1]);
     expect(state.obstacle.success).toBe(true);
     state = play(state, { type: 'continue' }, chapter);
     expect(state.flames).toBe(7);
@@ -110,6 +110,10 @@ describe('story runner', () => {
     let state = startGame(chapter);
     state = play(state, { type: 'pass-lantern' }, chapter);
     state = play(state, { type: 'choose-action', skill: 'kind' }, chapter, [1]);
+    expect(state.phase).toBe('action-chosen');
+    expect(state.obstacle.skill).toBe('kind');
+    expect(state.obstacle.dice).toEqual([]);
+    state = play(state, { type: 'roll' }, chapter, [1]);
     const rolledDice = [...state.obstacle.dice];
     expect(state.phase).toBe('rolled');
     expect(state.flames).toBe(5);
