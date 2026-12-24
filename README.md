@@ -1,6 +1,6 @@
 # The Lantern Keepers
 
-A story-driven party RPG for one family. This repository currently contains **Milestone 2: Playable text** — Chapter 1 runs start to finish with plain panels driven by the Milestone 1 engine.
+A story-driven party RPG for one family. This repository currently contains **Milestone 3: The look** — Chapter 1 plays with the prototype's scenes, lantern light circle, characters, dice tray, HUD, and sound, still driven by the Milestone 1 engine.
 
 ## Run and test
 
@@ -18,16 +18,17 @@ npm run dev
 npm run preview
 ```
 
-The Vite `base` is `./`, so a production build works under a GitHub Pages subpath such as `/Lantern-Keepers/`.
+The Vite `base` is `./`, so a production build works under a GitHub Pages subpath such as `/Lantern-Keepers/`. Andika and Londrina Solid are bundled as local `.woff2` files. The running game makes no requests to other hosts.
 
 ## Layout
 
 ```
 src/
   engine/    rules, dice, state, story runner. No DOM access.
-  content/   chapter-1/ (story, art), shared/ (heroes, icons, characters)
-  ui/        scene renderer, panels, dice tray, HUD, journal, menu
-  platform/  saving, audio, speech, wake lock, photos, install, backup
+  content/   chapter-1/ (story), shared/ (heroes, icons, characters, scenes)
+  ui/        scene renderer, panels, dice tray, HUD, light circle
+  platform/  audio, speech, iPad gesture polish
+  fonts/     Andika and Londrina Solid (SIL Open Font License)
 tests/       Vitest rules tests and a tiny two-step sample chapter
 e2e/         Playwright Chapter 1 playthroughs
 ```
@@ -52,9 +53,13 @@ Real-table dice can be entered with `{ type: 'roll', dice: [4, 5, 6] }`, `{ type
 
 ## Play Chapter 1
 
-Open the title page, tap **Begin the chapter**, pick reading styles, and light the lanterns. The keepers use their default names until Milestone 4 adds hero creation. Toggle **Real dice** to enter tabletop faces instead of rolling in the browser.
+Open the title page, tap **Begin the chapter**, pick reading styles, and light the lanterns. The keepers use their default names until Milestone 4 adds hero creation. Toggle **Real dice** to enter tabletop faces instead of rolling in the browser. **Read to me** uses the browser's speech synthesis after a tap, and **Sound** plays the prototype's Web Audio effects.
 
-The playable UI is intentionally plain for this milestone: a scene label, story panel, and large buttons. Full SVG scenes, the lantern light circle, sound, photos, and PWA install come later.
+The village is drawn in gray except inside the party's lantern circle. That circle grows and shrinks with flames 0–8, then bursts to full color when the Great Lantern relights.
+
+## Deploy
+
+Pushes to `main` run `.github/workflows/deploy.yml`: `npm ci`, `npm test`, `npm run build`, then GitHub Pages. In the repository settings, set Pages to **GitHub Actions**. The live URL is `https://csmangum.github.io/Lantern-Keepers/`.
 
 ## Milestone 1 decisions
 
@@ -85,7 +90,16 @@ The playable UI is intentionally plain for this milestone: a scene label, story 
 - A special power may keep the chosen skill so the outcome still uses that option's win text.
 - Gust and growth views report the hero whose turn it is, even though those steps keep their own index instead of `turnIndex`.
 - Campfire copy matches the prototype, including the case where Smudge is given the last flame.
-- Fonts, SVG scenes, sound, IndexedDB, and the install page stay in later milestones. The running game still makes no runtime network requests.
+
+## Milestone 3 decisions
+
+- SVG scenes, keepers, baker, Smudge, villagers, icons, colors, dice tray, and panel layout are carried over from the prototype. The art is not simplified.
+- The lantern circle uses the prototype radii: 10% at 0 flames through 64% at 8 flames, then 120% / full color when Chapter 1 relights.
+- The HUD keeps the prototype flames, honey buns, eat-a-bun, Read, and Sound controls, and adds glass shards, the active hero, and Real dice so every listed Milestone 3 control is on the play screen.
+- Reading-style setup stays until Milestone 4 hero creation, styled with the prototype keeper portraits.
+- Audio starts only after a tap. Speech starts only after Read to me is turned on. The Read buttons hide when `speechSynthesis` is missing.
+- Fonts live in `src/fonts/` and load through `@font-face` relative URLs so they work under a Pages subpath.
+- Photos, IndexedDB, the install page, and the service worker stay in later milestones.
 
 ## Prototype
 

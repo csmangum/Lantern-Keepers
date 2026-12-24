@@ -1,4 +1,5 @@
 import { chapter1 } from '../content/chapter-1/index.js';
+import { keeperSvg } from '../content/shared/characters.js';
 import {
   COLOR_HEX,
   HERO_COLORS,
@@ -7,6 +8,8 @@ import {
   READING_STYLE_LABELS,
   READING_STYLES,
 } from '../content/shared/heroes.js';
+import { icon } from '../content/shared/icons.js';
+import { sceneDefsSvg, sceneSvg, stageHtml } from '../content/shared/scenes.js';
 import {
   createGame,
   createRng,
@@ -14,12 +17,24 @@ import {
   getView,
   isLanternLit,
 } from '../engine/index.js';
+import {
+  ensureAudio,
+  isMuted,
+  isReadToMe,
+  lastSpoken,
+  sfx,
+  speak,
+  speechAvailable,
+  toggleMuted,
+  toggleReadToMe,
+} from '../platform/index.js';
+import { isRelit, lightRadius } from './light.js';
 
 const TAP_GUARD_MS = 330;
 const SKILL_LABELS = { strong: 'Strong', quick: 'Quick', clever: 'Clever', kind: 'Kind' };
 
 /**
- * Mount the Milestone 2 plain-panel player.
+ * Mount the Milestone 3 illustrated player.
  *
  * @param {HTMLElement} root
  */
@@ -47,6 +62,10 @@ export function mountApp(root) {
     realFaces: [],
     enteringReal: false,
     togetherTimer: 0,
+    lastSceneKey: '',
+    heardCampfire: false,
+    heardGust: false,
+    heardFinale: false,
   };
 
   function guardTap() {
@@ -62,9 +81,39 @@ export function mountApp(root) {
   }
 
   function act(action) {
+    const before = ui.state ? view() : null;
     ui.state = dispatch(ui.state, action, ui.chapter, ui.rng);
+    playActionSounds(before, view(), action);
     resetDraftsForPhase();
     render();
+  }
+
+  function playActionSounds(before, after, action) {
+    if (action.type === 'roll' || action.type === 'reroll' || action.type === 'gust-roll') {
+      sfx.dice();
+      if (after.phase === 'rolled' && after.obstacle) {
+        if (after.obstacle.success) sfx.spark();
+        else sfx.miss();
+      }
+      if (action.type === 'gust-roll' && after.gust && after.gust.rolls.length) {
+        const last = after.gust.rolls[after.gust.rolls.length - 1];
+        if (last.sparks > 0) sfx.spark();
+        else sfx.miss();
+      }
+    }
+    if (action.type === 'choose-action' && action.special) sfx.spark();
+    if (action.type === 'choose-mix') sfx.mix();
+    if (action.type === 'submit-runes') {
+      if (after.phase === 'runes-result') sfx.spark();
+      else sfx.miss();
+    }
+    if (action.type === 'eat-honey-bun') sfx.chime();
+    if (action.type === 'continue' || action.type === 'pass-lantern' || action.type === 'choose-location') {
+      sfx.chime();
+    }
+    if (after.phase === 'campfire' && (!before || before.phase !== 'campfire')) sfx.fire();
+    if (after.stepId === 'gust.intro' && (!before || before.stepId !== 'gust.intro')) sfx.gust();
+    if (isRelit(after) && (!before || !isRelit(before))) sfx.fanfare();
   }
 
   function resetDraftsForPhase() {
@@ -97,8 +146,34 @@ export function mountApp(root) {
     ui.rng = createRng((Date.now() ^ 0x9e3779b9) >>> 0);
     ui.state = createGame({ chapter: ui.chapter, heroes });
     ui.screen = 'play';
+    ui.heardCampfire = false;
+    ui.heardGust = false;
+    ui.heardFinale = false;
     resetDraftsForPhase();
+    sfx.chime();
     render();
+  }
+
+  function sceneContext(current) {
+    const afterCast = current && current.after && current.after.cast;
+    const bakerHelped = Boolean(
+      (current && current.flags && current.flags.bakerHelped)
+      || (afterCast && afterCast.some((entry) => entry.who === 'baker' && entry.helped)),
+    );
+    return {
+      heroes: (current && current.heroes) || HERO_COLORS.map((color) => ({ color })),
+      flags: (current && current.flags) || {},
+      relit: isRelit(current),
+      bakerHelped,
+    };
+  }
+
+  function sceneNameFor(current) {
+    if (!current || current.finished) return 'finale';
+    if (current.phase === 'campfire') return 'campfire';
+    if (current.after && current.after.bg) return current.after.bg;
+    if (current.scene && current.scene.bg) return current.scene.bg;
+    return 'square';
   }
 
   function render() {
@@ -114,23 +189,53 @@ export function mountApp(root) {
     }
     bind();
     guardTap();
-    if (ui.screen === 'play' && ui.state && view().type === 'together' && view().phase === 'together') {
+    speakCurrent();
+    if (ui.screen === 'play' && ui.state && !view().finished && view().type === 'together' && view().phase === 'together') {
       startTogetherLoop();
     }
   }
 
+  function speakCurrent() {
+    if (ui.screen === 'title') {
+      speak('The Lantern Keepers. Chapter 1, The Darkening of Emberwick.');
+      return;
+    }
+    if (ui.screen !== 'play' || !ui.state) return;
+    const current = view();
+    if (current.finished) {
+      speak('Chapter 1 complete. Play again from the title whenever you like.');
+      return;
+    }
+    if (current.phase === 'pass-lantern') {
+      speak(current.prompt);
+      return;
+    }
+    const story = root.querySelector('[data-testid="story"]');
+    speak(story ? story.textContent : (current.text || current.ask || ''));
+  }
+
   function titleHtml() {
+    const markup = sceneSvg('title', { heroes: HERO_COLORS.map((color) => ({ color })), flags: {}, relit: false });
+    const readBtn = speechAvailable()
+      ? `<button class="toggle${isReadToMe() ? ' on' : ''}" data-testid="read-to-me" id="readToggle" type="button">Read to me: ${isReadToMe() ? 'on' : 'off'}</button>`
+      : '';
     return `
-      <section class="screen">
-        <div class="title-wrap">
-          <div class="title-card">
-            <h1>The Lantern Keepers</h1>
-            <p class="story" style="text-align:center">Chapter 1 · The Darkening of Emberwick</p>
-            <div class="tip">TV tip: on the iPad, open Control Center, tap Screen Mirroring, and choose your TV or AirPlay display. Everyone watches the same story.</div>
-            <div class="row">
-              <button class="btn" data-testid="begin" id="beginBtn">Begin the chapter</button>
-              <button class="toggle${ui.realDice ? ' on' : ''}" data-testid="real-dice" id="diceToggle" type="button">Real dice: ${ui.realDice ? 'on' : 'off'}</button>
-            </div>
+      ${sceneDefsSvg()}
+      <section id="titleScreen" class="screen">
+        <div class="title-stage" id="titleArt">
+          <div class="scene-layer gray">${markup}</div>
+          <div class="scene-layer color" style="--light-r:30%;--light-x:50%;--light-y:62%">${markup}</div>
+          <div class="lantern-glow" style="--light-r:30%;--light-x:50%;--light-y:62%"></div>
+        </div>
+        <div class="title-card">
+          <h1 class="title-font">The Lantern Keepers</h1>
+          <p>Chapter 1 · The Darkening of Emberwick</p>
+          <div class="tip">TV tip: on the iPad, open Control Center, tap Screen Mirroring, and choose your TV or AirPlay display. Everyone watches the same story.</div>
+          <div class="row">
+            <button class="btn" data-testid="begin" id="beginBtn">Begin the chapter</button>
+            ${readBtn}
+            <button class="toggle${ui.realDice ? ' on' : ''}" data-testid="real-dice" id="diceToggle" type="button">Real dice: ${ui.realDice ? 'on' : 'off'}</button>
+            <button class="toggle" data-testid="mute" id="muteToggle" type="button">Sound: ${isMuted() ? 'off' : 'on'}</button>
           </div>
         </div>
       </section>
@@ -143,45 +248,52 @@ export function mountApp(root) {
       const buttons = READING_STYLES.map((style) => (
         `<button type="button" class="toggle${ui.readingStyles[color] === style ? ' on' : ''}" data-style="${style}" data-color="${color}" data-testid="style-${color}-${style}">${READING_STYLE_LABELS[style]}</button>`
       )).join('');
-      return `<article>
-        <h3>${def.name}</h3>
-        <p class="meta">${color} lantern</p>
+      const titleColor = color === 'white' ? '#8a5a28' : COLOR_HEX[color];
+      return `<article class="hero-card">
+        <h3 class="title-font" style="color:${titleColor}">${color.toUpperCase()} lantern</h3>
+        <div class="portrait-wrap">${keeperSvg(color)}</div>
+        <p class="who" style="text-align:center">${def.name}</p>
+        <div class="skills"><span>Strong ${def.skills.strong}</span><span>Quick ${def.skills.quick}</span><span>Clever ${def.skills.clever}</span><span>Kind ${def.skills.kind}</span></div>
         <div class="style-row">${buttons}</div>
       </article>`;
     }).join('');
     return `
-      <section class="screen">
-        <div class="setup-wrap">
-          <div class="setup-card">
-            <h2>Choose reading styles</h2>
-            <p class="story">Hero creation comes later. For now the keepers use their lantern names.</p>
-            <div class="row">
-              <button class="toggle" data-all-style="picture" data-testid="style-all-picture">All picture readers</button>
-              <button class="toggle" data-all-style="word" data-testid="style-all-word">All word readers</button>
-              <button class="toggle" data-all-style="puzzle" data-testid="style-all-puzzle">All puzzle masters</button>
-            </div>
-            <div class="hero-setup">${cards}</div>
-            <div class="row">
-              <button class="btn secondary" data-testid="setup-back" id="setupBack">Back</button>
-              <button class="toggle${ui.realDice ? ' on' : ''}" data-testid="setup-real-dice" id="setupDice">Real dice: ${ui.realDice ? 'on' : 'off'}</button>
-              <button class="btn" data-testid="start-party" id="startParty">Light the lanterns</button>
-            </div>
-          </div>
+      ${sceneDefsSvg()}
+      <section id="setupScreen" class="screen">
+        <div class="hero-head">
+          <h2 class="title-font">Choose reading styles</h2>
+          <p>Hero creation comes later. For now the keepers use their lantern names.</p>
+        </div>
+        <div class="row setup-all">
+          <button class="toggle" data-all-style="picture" data-testid="style-all-picture">All picture readers</button>
+          <button class="toggle" data-all-style="word" data-testid="style-all-word">All word readers</button>
+          <button class="toggle" data-all-style="puzzle" data-testid="style-all-puzzle">All puzzle masters</button>
+        </div>
+        <div class="hero-grid">${cards}</div>
+        <div class="row hero-actions">
+          <button class="btn secondary" data-testid="setup-back" id="setupBack">Back</button>
+          <button class="toggle${ui.realDice ? ' on' : ''}" data-testid="setup-real-dice" id="setupDice">Real dice: ${ui.realDice ? 'on' : 'off'}</button>
+          <button class="btn" data-testid="start-party" id="startParty">Light the lanterns</button>
         </div>
       </section>
     `;
   }
 
   function completeHtml() {
+    const current = ui.state ? view() : { finished: true, heroes: [], flags: {}, flames: 5 };
+    const markup = sceneSvg('finale', sceneContext({ ...current, finished: true, stepId: 'finale.rest' }));
     return `
-      <section class="screen">
-        <div class="complete-wrap">
-          <div class="panel">
-            <h2>Chapter 1 complete</h2>
-            <p class="story">Chapter 1 complete. Play again from the title whenever you like.</p>
-            <div class="row">
-              <button class="btn" data-testid="again" id="againBtn">Back to title</button>
-            </div>
+      ${sceneDefsSvg()}
+      <section id="playScreen" class="screen" data-phase="complete">
+        ${hudHtml({ ...current, flames: current.flames ?? 5, honeyBuns: current.honeyBuns ?? 0, hero: null, flags: current.flags || {} })}
+        <div class="stage-wrap">
+          ${stageHtml(markup, { lightR: '120%', relit: true })}
+        </div>
+        <div class="panel" id="panel">
+          <h2 class="title-font">Chapter 1 complete</h2>
+          <p class="story" data-testid="story">Chapter 1 complete. Play again from the title whenever you like.</p>
+          <div class="row">
+            <button class="btn" data-testid="again" id="againBtn">Back to title</button>
           </div>
         </div>
       </section>
@@ -189,25 +301,45 @@ export function mountApp(root) {
   }
 
   function playHtml(current) {
-    const sceneName = current.phase === 'campfire'
-      ? 'campfire'
-      : current.scene && current.scene.bg ? current.scene.bg : 'square';
-    const eatDisabled = current.honeyBuns <= 0 || current.flames >= 8 || current.flames <= 0 || current.phase === 'campfire';
+    const sceneName = sceneNameFor(current);
+    const relit = isRelit(current);
+    const markup = sceneSvg(sceneName, sceneContext(current));
     return `
-      <section class="screen" data-step="${escapeHtml(current.stepId || '')}" data-phase="${escapeHtml(current.phase)}">
-        <div class="hud">
-          <div class="chip" data-testid="flames">Flames ${current.flames}/8</div>
-          <div class="chip" data-testid="buns">Honey buns ${current.honeyBuns}</div>
-          <button class="toggle" data-testid="eat-bun" id="eatBun" ${eatDisabled ? 'disabled' : ''}>Eat a bun</button>
-          <div class="spacer"></div>
-          <div class="chip">${escapeHtml(current.hero ? current.hero.name : '')}</div>
-        </div>
-        <div class="play-stage">
-          <div class="scene-banner" data-testid="scene">${escapeHtml(sceneLabel(sceneName))}</div>
-          <div class="panel" id="panel">${panelHtml(current)}</div>
+      ${sceneDefsSvg()}
+      <section id="playScreen" class="screen" data-step="${escapeHtml(current.stepId || '')}" data-phase="${escapeHtml(current.phase)}">
+        ${hudHtml(current)}
+        <div class="stage-wrap">
+          ${stageHtml(markup, { lightR: lightRadius(current.flames, relit), relit })}
           ${current.phase === 'pass-lantern' ? passHtml(current) : ''}
         </div>
+        <div class="panel" id="panel">${panelHtml(current)}</div>
       </section>
+    `;
+  }
+
+  function hudHtml(current) {
+    const eatDisabled = current.honeyBuns <= 0 || current.flames >= 8 || current.flames <= 0 || current.phase === 'campfire';
+    const flags = current.flags || {};
+    const readBtn = speechAvailable()
+      ? `<button class="toggle${isReadToMe() ? ' on' : ''}" data-testid="hud-read" id="hudRead" type="button">Read</button>`
+      : '';
+    const heroName = current.hero ? current.hero.name : '';
+    return `
+      <div class="hud">
+        <div class="chip" data-testid="flames">Flames ${current.flames}/8</div>
+        <div class="chip" data-testid="buns">Honey buns ${current.honeyBuns}</div>
+        <button class="toggle" data-testid="eat-bun" id="eatBun" ${eatDisabled ? 'disabled' : ''}>Eat a bun</button>
+        <div class="chip" data-testid="shards" title="Glass shards">
+          <span class="shard${flags.shardOrange ? ' on' : ''}" style="background:${COLOR_HEX.orange}"></span>
+          <span class="shard${flags.shardGreen ? ' on' : ''}" style="background:${COLOR_HEX.green}"></span>
+          <span class="shard${flags.shardPurple ? ' on' : ''}" style="background:${COLOR_HEX.purple}"></span>
+        </div>
+        <div class="spacer"></div>
+        <div class="chip" data-testid="active-hero">${escapeHtml(heroName)}</div>
+        ${readBtn}
+        <button class="toggle" data-testid="hud-mute" id="hudMute" type="button">${isMuted() ? 'Muted' : 'Sound'}</button>
+        <button class="toggle${ui.realDice ? ' on' : ''}" data-testid="hud-real-dice" id="hudDice" type="button">Real dice</button>
+      </div>
     `;
   }
 
@@ -221,8 +353,9 @@ export function mountApp(root) {
     return `
       <div class="pass-card" data-testid="pass-card">
         <div class="pass-inner">
+          <div class="portrait-wrap" style="height:140px;margin:0 auto;width:140px">${keeperSvg(hero.color)}</div>
           ${lastLine}
-          <h2>${escapeHtml(current.prompt)}</h2>
+          <h2 class="title-font">${escapeHtml(current.prompt)}</h2>
           <p class="story">${escapeHtml(hero.name)} holds the ${escapeHtml(hero.color)} lantern. It is their turn.</p>
           <button class="btn" data-testid="pass" id="passBtn">I have the lantern</button>
         </div>
@@ -285,7 +418,7 @@ export function mountApp(root) {
     const hero = current.hero;
     if (current.phase === 'pick-action' && !ui.draftSkill) {
       const buttons = current.options.map((option) => (
-        `<button class="choice" data-skill="${option.skill}" data-testid="skill-${option.skill}">${escapeHtml(option.label)}</button>`
+        `<button class="choice" data-skill="${option.skill}" data-testid="skill-${option.skill}">${icon(option.icon || option.skill)}<span>${escapeHtml(option.label)}</span></button>`
       )).join('');
       return `
         <p class="who">${escapeHtml(hero.name)}</p>
@@ -398,9 +531,9 @@ export function mountApp(root) {
         <div class="row"><button class="btn" data-testid="next" id="nextBtn">Next</button></div>
       `;
     }
-    const show = puzzle.glyphs.map((glyph) => `<div class="rune">${escapeHtml(glyph)}</div>`).join('');
+    const show = puzzle.glyphs.map((glyph) => `<div class="rune">${icon(glyph)}</div>`).join('');
     const buttons = puzzle.glyphs.map((glyph) => (
-      `<button class="rune" data-rune="${glyph}" data-testid="rune-${glyph}">${escapeHtml(glyph)}</button>`
+      `<button class="rune" data-rune="${glyph}" data-testid="rune-${glyph}" aria-label="${escapeHtml(glyph)}">${icon(glyph)}</button>`
     )).join('');
     const failed = current.runes.submitted && !current.runes.solved;
     const prompt = failed
@@ -493,6 +626,8 @@ export function mountApp(root) {
 
   function bind() {
     root.querySelector('#beginBtn')?.addEventListener('click', guarded(() => {
+      ensureAudio();
+      sfx.chime();
       ui.screen = 'setup';
       render();
     }));
@@ -504,11 +639,38 @@ export function mountApp(root) {
       ui.realDice = !ui.realDice;
       render();
     });
+    root.querySelector('#hudDice')?.addEventListener('click', () => {
+      ui.realDice = !ui.realDice;
+      render();
+    });
+    root.querySelector('#muteToggle')?.addEventListener('click', () => {
+      ensureAudio();
+      toggleMuted();
+      render();
+    });
+    root.querySelector('#hudMute')?.addEventListener('click', () => {
+      ensureAudio();
+      toggleMuted();
+      render();
+    });
+    root.querySelector('#readToggle')?.addEventListener('click', () => {
+      const on = toggleReadToMe();
+      render();
+      if (on) speak(lastSpoken() || 'Read to me is on.');
+    });
+    root.querySelector('#hudRead')?.addEventListener('click', () => {
+      const on = toggleReadToMe();
+      render();
+      if (on) speak(lastSpoken());
+    });
     root.querySelector('#setupBack')?.addEventListener('click', guarded(() => {
       ui.screen = 'title';
       render();
     }));
-    root.querySelector('#startParty')?.addEventListener('click', guarded(() => startGame()));
+    root.querySelector('#startParty')?.addEventListener('click', guarded(() => {
+      ensureAudio();
+      startGame();
+    }));
     root.querySelector('#againBtn')?.addEventListener('click', guarded(() => {
       ui.screen = 'title';
       ui.state = null;
@@ -749,20 +911,6 @@ export function mountApp(root) {
   }
 
   render();
-}
-
-function sceneLabel(name) {
-  const labels = {
-    square: 'Emberwick Square',
-    bakery: 'The Bakery',
-    tower: 'The Bell Tower',
-    workshop: "The Lanternmaker's Workshop",
-    alley: 'A gray alley',
-    campfire: 'Campfire',
-    finale: 'The Great Lantern',
-    title: 'Emberwick',
-  };
-  return labels[name] || name;
 }
 
 function escapeHtml(value) {

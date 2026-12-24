@@ -24,6 +24,34 @@ async function reachBakeryObstacle(page) {
   await tap(page, 'pass');
 }
 
+function isLocalRequest(url) {
+  if (url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('about:')) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
+  } catch {
+    return false;
+  }
+}
+
+test('title screen makes no external network requests', async ({ page }) => {
+  const external = [];
+  page.on('request', (request) => {
+    if (!isLocalRequest(request.url())) external.push(request.url());
+  });
+  await page.route('**/*', (route) => {
+    if (!isLocalRequest(route.request().url())) {
+      external.push(route.request().url());
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('begin')).toBeVisible();
+  await expect(page.locator('.scene-layer.color')).toHaveCount(1);
+  expect(external, external.join('\n')).toEqual([]);
+});
+
 test('tap guard ignores a second Next during the page-change lock', async ({ page }) => {
   await startParty(page, 'word');
   const first = await page.getByTestId('story').innerText();
