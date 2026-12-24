@@ -1,5 +1,6 @@
 import {
   BAKERY_HONEY_BUNS,
+  FLAME_MAX,
   GO_BIG_FLAME_REWARD,
   GUST_TARGET_SPARKS,
   MISS_FLAME_COST,
@@ -182,6 +183,7 @@ export function getView(state, chapter) {
     ask: resolveText(step.ask, state.flags),
     scene: resolveScene(step.scene, state.flags),
     after: state.phase === 'outcome' ? resolveScene(step.after, state.flags) : null,
+    gust: state.gust,
   };
 
   if (state.phase === 'pass-lantern') {
@@ -755,6 +757,9 @@ function chooseMix(state, chapter, action) {
     throw new Error('Choose two lanterns to mix');
   }
   const [a, b] = colors;
+  if (a === b) {
+    throw new Error('Choose a different second lantern.');
+  }
   const result = resolveMix(a, b, step.target);
   state.mix = { a, b, made: result.made, correct: result.correct, explanation: result.explanation };
   state.phase = 'mix-result';
@@ -968,6 +973,12 @@ function beginGrowPick(state, chapter) {
 function eatHoneyBun(state) {
   if (state.honeyBuns <= 0) {
     throw new Error('There are no honey buns left');
+  }
+  if (needsCampfire(state.flames) || state.phase === 'campfire') {
+    throw new Error('Honey buns cannot skip the campfire');
+  }
+  if (state.flames >= FLAME_MAX) {
+    throw new Error('The lanterns are already full');
   }
   state.honeyBuns -= 1;
   state.flames = restoreHoneyBun(state.flames);

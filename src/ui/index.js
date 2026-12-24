@@ -42,6 +42,7 @@ export function mountApp(root) {
     helperId: null,
     goBig: false,
     mixPick: null,
+    mixHint: '',
     runeEntered: [],
     realFaces: [],
     enteringReal: false,
@@ -74,7 +75,10 @@ export function mountApp(root) {
       ui.helperId = null;
       ui.goBig = false;
     }
-    if (current.phase !== 'pick-mix') ui.mixPick = null;
+    if (current.phase !== 'pick-mix') {
+      ui.mixPick = null;
+      ui.mixHint = '';
+    }
     if (current.phase !== 'runes') ui.runeEntered = [];
     if (current.phase !== 'action-chosen' && current.phase !== 'rolled' && current.type !== 'gust') {
       ui.enteringReal = false;
@@ -209,9 +213,15 @@ export function mountApp(root) {
 
   function passHtml(current) {
     const hero = current.passHero;
+    const last = current.gust && current.gust.rolls.length ? current.gust.rolls[current.gust.rolls.length - 1] : null;
+    const lastHero = last ? current.heroes.find((entry) => entry.id === last.heroId) : null;
+    const lastLine = last
+      ? `<p class="story">${escapeHtml(lastHero ? lastHero.name : last.heroId)} made ${last.sparks} spark${last.sparks === 1 ? '' : 's'}.</p>`
+      : '';
     return `
       <div class="pass-card" data-testid="pass-card">
         <div class="pass-inner">
+          ${lastLine}
           <h2>${escapeHtml(current.prompt)}</h2>
           <p class="story">${escapeHtml(hero.name)} holds the ${escapeHtml(hero.color)} lantern. It is their turn.</p>
           <button class="btn" data-testid="pass" id="passBtn">I have the lantern</button>
@@ -353,7 +363,7 @@ export function mountApp(root) {
         <div class="row"><button class="btn" data-testid="next" id="nextBtn">Next</button></div>
       `;
     }
-    const prompt = ui.mixPick ? 'Now choose a second lantern.' : current.text;
+    const prompt = ui.mixHint || (ui.mixPick ? 'Now choose a second lantern.' : current.text);
     const swatches = current.heroes.map((hero) => (
       `<button class="swatch" data-mix="${hero.color}" data-testid="mix-${hero.color}" style="background:${COLOR_HEX[hero.color]}">${escapeHtml(hero.name)}</button>`
     )).join('');
@@ -413,7 +423,13 @@ export function mountApp(root) {
     }
     const hero = current.hero;
     const skill = current.gustSkill;
+    const last = current.gust && current.gust.rolls.length ? current.gust.rolls[current.gust.rolls.length - 1] : null;
+    const lastHero = last ? current.heroes.find((entry) => entry.id === last.heroId) : null;
+    const lastDice = last
+      ? last.dice.map((face) => `<div class="die${face >= (lastHero && lastHero.readingStyle === 'puzzle' ? 5 : 4) ? ' spark' : ''}">${face}</div>`).join('')
+      : '';
     return `
+      ${last ? `<p class="story">${escapeHtml(lastHero ? lastHero.name : last.heroId)} made ${last.sparks} spark${last.sparks === 1 ? '' : 's'}.</p><div class="dice-tray">${lastDice}</div>` : ''}
       <p class="who">${escapeHtml(hero.name)}</p>
       <p class="story" data-testid="story">Hold tight! Roll your best skill: ${escapeHtml(skill)} (${current.diceCount} dice). No add-ons in the gust.</p>
       <div class="row"><button class="btn" data-testid="gust-roll" id="gustRoll">${ui.realDice ? 'Enter real dice' : 'Roll'}</button></div>
@@ -460,8 +476,11 @@ export function mountApp(root) {
     const buttons = [1, 2, 3, 4, 5, 6].map((face) => (
       `<button class="btn secondary face" data-face="${face}" data-testid="face-${face}">${face}</button>`
     )).join('');
+    const prompt = current.type === 'gust'
+      ? `Enter ${count} real dice.`
+      : `Roll ${count} real dice, then tap each result.`;
     return `
-      <p class="story">Roll ${count} real dice, then tap each result.</p>
+      <p class="story">${prompt}</p>
       <div class="dice-tray">${tray}</div>
       <div class="real-dice">${buttons}</div>
     `;
@@ -565,7 +584,7 @@ export function mountApp(root) {
       btn.addEventListener('click', guarded(() => act({ type: 'grow', skill: btn.dataset.grow })));
     });
     root.querySelectorAll('[data-face]').forEach((btn) => {
-      btn.addEventListener('click', () => enterFace(Number(btn.dataset.face), current));
+      btn.addEventListener('click', guarded(() => enterFace(Number(btn.dataset.face), current)));
     });
     bindTogether(current);
   }
@@ -577,10 +596,11 @@ export function mountApp(root) {
       return;
     }
     if (ui.mixPick === color) {
-      ui.mixPick = null;
+      ui.mixHint = 'Choose a different second lantern.';
       render();
       return;
     }
+    ui.mixHint = '';
     const first = ui.mixPick;
     ui.mixPick = null;
     act({ type: 'choose-mix', a: first, b: color });

@@ -8,11 +8,11 @@ export default defineConfig({
   use: {
     browserName: 'webkit',
     viewport: { width: 1180, height: 820 },
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:4174',
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173',
-    url: 'http://127.0.0.1:4173',
+    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4174 --bypass-lock',
+    url: 'http://127.0.0.1:4174',
     reuseExistingServer: false,
     timeout: 120000,
   },

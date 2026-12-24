@@ -61,6 +61,22 @@ describe('flames', () => {
     expect(state.stepId).toBe('done');
   });
 
+  it('does not let honey buns skip campfire or waste a bun at 8 flames', () => {
+    const chapter = obstacleChapter();
+    let dark = startGame(chapter);
+    dark = { ...dark, flames: 0, honeyBuns: 1, phase: 'campfire', campfireReturnPhase: 'outcome' };
+    expect(() => play(dark, { type: 'eat-honey-bun' }, chapter)).toThrow(/campfire/);
+    dark = play(dark, { type: 'continue' }, chapter);
+    expect(dark.flames).toBe(4);
+    expect(dark.honeyBuns).toBe(1);
+
+    let full = startGame(chapter);
+    full = { ...full, flames: 8, honeyBuns: 1 };
+    expect(() => play(full, { type: 'eat-honey-bun' }, chapter)).toThrow(/already full/);
+    expect(full.honeyBuns).toBe(1);
+    expect(full.flames).toBe(8);
+  });
+
   it('never lets a short gust drop flames below 1', () => {
     expect(gustFlameLoss(5, true)).toBe(2);
     expect(gustFlameLoss(2, true)).toBe(1);

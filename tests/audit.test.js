@@ -65,7 +65,8 @@ describe('milestone 1 audit', () => {
     expect(state.flames).toBe(8);
 
     state = { ...state, flames: 8, honeyBuns: 1 };
-    state = play(state, { type: 'eat-honey-bun' }, chapter);
+    expect(() => play(state, { type: 'eat-honey-bun' }, chapter)).toThrow(/already full/);
+    expect(state.honeyBuns).toBe(1);
     expect(state.flames).toBe(8);
   });
 

@@ -80,6 +80,8 @@ The playable UI is intentionally plain for this milestone: a scene label, story 
 - Mix, runes, gust, together, and grow stay data steps; short interstitial prototype pages such as “The runes click…” are their own `say` steps so the engine can resume on them later.
 - Default party start uses Ember, Zip, Indigo, and Pearl. The setup page can set one reading style for everyone or a style per lantern, and Playwright uses that to cover picture, word, and puzzle playthroughs.
 - Real dice are a UI setting. The engine accepts entered faces so a resume cannot invent a different roll.
+- Honey buns cannot be eaten at 0 flames or during campfire, and a bun is not spent when flames are already 8.
+- Mixing the same lantern twice is rejected with the prototype line “Choose a different second lantern.”
 - A special power may keep the chosen skill so the outcome still uses that option's win text.
 - Gust and growth views report the hero whose turn it is, even though those steps keep their own index instead of `turnIndex`.
 - Campfire copy matches the prototype, including the case where Smudge is given the last flame.

@@ -137,15 +137,8 @@ export const chapter1 = {
       id: 'workshop.runes',
       type: 'runes',
       scene: { bg: 'workshop' },
-      text: 'A cabinet lock is covered in old runes.',
+      text: 'Copy the three glowing runes.',
       puzzles: CHAPTER1_RUNES,
-      next: 'workshop.lock',
-    },
-    {
-      id: 'workshop.lock',
-      type: 'say',
-      scene: { bg: 'workshop' },
-      text: 'The runes click. The cabinet lock sighs open.',
       next: 'workshop.crate',
     },
     {
@@ -176,14 +169,14 @@ export const chapter1 = {
       choices: [
         {
           id: 'invited',
-          short: 'Invite Smudge',
+          short: 'Invite Smudge along',
           long: 'Invite Smudge along',
           label: 'Invite Smudge along',
           set: { smudge: 'invited' },
         },
         {
           id: 'light',
-          short: 'Give a light',
+          short: 'Give Smudge a light (−1 flame)',
           long: 'Give Smudge a light (−1 flame)',
           label: 'Give Smudge a light (−1 flame)',
           costFlames: 1,
@@ -191,7 +184,7 @@ export const chapter1 = {
         },
         {
           id: 'promised',
-          short: 'Promise',
+          short: 'Promise to come back',
           long: 'Promise to come back',
           label: 'Promise to come back',
           set: { smudge: 'promised' },
@@ -289,13 +282,6 @@ export const chapter1 = {
       type: 'say',
       scene: { bg: 'finale' },
       text: 'Emberwick remembers. The Lantern Keepers rest, ready for whatever chapter comes next.',
-      next: 'finale.complete',
-    },
-    {
-      id: 'finale.complete',
-      type: 'say',
-      scene: { bg: 'finale' },
-      text: 'Chapter 1 complete. Play again from the title whenever you like.',
     },
   ],
 };
