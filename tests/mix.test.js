@@ -38,4 +38,14 @@ describe('light mixing', () => {
     state = play(state, { type: 'continue' }, chapter);
     expect(state.stepId).toBe('done');
   });
+
+  it('rejects mixing the same lantern twice', () => {
+    const chapter = {
+      id: 'mix-same',
+      start: 'paint',
+      steps: [{ id: 'paint', type: 'mix', target: 'green', text: 'Make green.' }],
+    };
+    const state = startGame(chapter);
+    expect(() => play(state, { type: 'choose-mix', colors: ['blue', 'blue'] }, chapter)).toThrow(/different second lantern/);
+  });
 });

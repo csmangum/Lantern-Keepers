@@ -1,2 +1,5 @@
-// Milestone 1 ships the engine only. The playable UI arrives in later milestones.
-export {};
+import './ui/styles.css';
+import { mountApp } from './ui/index.js';
+
+const root = document.getElementById('app');
+if (root) mountApp(root);

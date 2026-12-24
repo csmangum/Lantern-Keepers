@@ -91,6 +91,8 @@
  * @property {number} [honeyBuns]
  * @property {Record<string, unknown>} [set]
  * @property {string} [doneFlag]
+ * @property {string} [win]
+ * @property {string} [miss]
  *
  * @typedef {object} Chapter
  * @property {string} id
@@ -189,4 +191,5 @@
  * @property {boolean} [down]
  * @property {number} [at]
  * @property {number} [count]
+ * @property {number[]} [dice]
  */
