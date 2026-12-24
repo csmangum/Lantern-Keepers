@@ -65,4 +65,4 @@ Save state includes `version: 2`. Version 1 saves stored flames as `lanternFlame
 
 ## Prototype
 
-The brief mentions `reference/emberwick-prototype.html`. Milestone 1 ignores the prototype and implements the written rules as the source of truth.
+Open `reference/emberwick-prototype.html` in a browser to play Chapter 1, **The Darkening of Emberwick**. It is a standalone creative reference for story text, choices, SVG art, icons, colors, sound effects, and the paper cut-out algorithm. Milestone 1 implements the written rules as the source of truth; later milestones should carry the prototype's story and look into the engine.

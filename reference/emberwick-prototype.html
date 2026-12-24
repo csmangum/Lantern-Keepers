@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>The Lantern Keepers — Chapter 1: The Darkening of Emberwick</title>
+  <style>
+    :root {
+      --ink: #2a2118;
+      --paper: #f6ead2;
+      --paper-deep: #ead7b4;
+      --panel: #fff6e4;
+      --gold: #f0b429;
+      --gold-deep: #c98412;
+      --ember: #e24b3b;
+      --zip: #f0c43a;
+      --indigo: #3d6ad6;
+      --pearl: #f4efe4;
+      --night: #243044;
+      --twilight: #4a5368;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --light-r: 38%;
+      --light-x: 50%;
+      --light-y: 58%;
+      --story: 24px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; overscroll-behavior: none;
+      background: #1b2230; color: var(--ink);
+      font-family: "Andika", "Trebuchet MS", "Segoe UI", "Avenir Next", sans-serif;
+      touch-action: manipulation;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+    }
+    button, input, label { font: inherit; }
+    button { cursor: pointer; }
+    input[type="text"] { -webkit-user-select: text; user-select: text; }
+    #app {
+      position: relative;
+      width: 100%; height: 100%;
+      min-height: 100dvh;
+      padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+      display: flex; flex-direction: column;
+      background:
+        radial-gradient(ellipse at 50% 0%, #3a4660 0%, #1b2230 55%, #121722 100%);
+    }
+    .title-font { font-family: "Londrina Solid", "Trebuchet MS", "Arial Black", sans-serif; letter-spacing: 0.02em; }
+    .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+
+    /* Title */
+    #titleScreen { position: relative; }
+    .title-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    .title-stage svg, .scene-layer svg { width: 100%; height: 100%; display: block; }
+    .title-card {
+      position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+      width: min(920px, calc(100% - 24px));
+      background: rgba(255, 246, 228, 0.94);
+      border: 3px solid #c9a36a; border-radius: 22px;
+      padding: 10px 16px 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+    }
+    .title-card h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); color: #8a3b16; text-align: center; }
+    .title-card p { margin: 6px 0 10px; font-size: var(--story); text-align: center; line-height: 1.3; }
+    .tip {
+      background: #efe0c0; border-radius: 12px; padding: 8px 12px;
+      font-size: 18px; line-height: 1.35; margin-bottom: 10px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+    .btn {
+      min-height: 52px; min-width: 52px; padding: 10px 18px;
+      border: 3px solid #8a5a28; border-radius: 16px;
+      background: linear-gradient(#ffe7a8, #f0b429);
+      color: var(--ink); font-size: 22px; font-weight: 700;
+      box-shadow: 0 3px 0 #8a5a28;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a28; }
+    .btn.secondary { background: linear-gradient(#fff6e4, #ead7b4); }
+    .btn.ghost { background: #fff; }
+    .btn[disabled] { opacity: 0.45; }
+    .toggle {
+      min-height: 48px; padding: 8px 14px; border-radius: 14px;
+      border: 2px solid #8a5a28; background: #fff; font-size: 18px;
+    }
+    .toggle.on { background: #d9f0c8; }
+
+    /* Hero creation */
+    #heroScreen { padding: 10px; overflow: auto; }
+    .hero-head { text-align: center; }
+    .hero-head h2 { margin: 4px 0; font-size: 34px; color: #f6ead2; }
+    .hero-head p { margin: 0 0 8px; color: #f6ead2; font-size: 20px; }
+    .hero-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      flex: 1; min-height: 0;
+    }
+    .hero-card {
+      background: var(--panel); border: 3px solid #c9a36a; border-radius: 18px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .hero-card h3 { margin: 0; font-size: 22px; text-align: center; }
+    .portrait-wrap {
+      height: 148px; border-radius: 14px; background: #efe0c0;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .portrait-wrap svg, .portrait-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .hero-card input[type="text"] {
+      min-height: 48px; border: 2px solid #c9a36a; border-radius: 12px;
+      padding: 8px 10px; font-size: 20px; background: #fff;
+    }
+    .skills { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 16px; }
+    .style-row { display: flex; flex-direction: column; gap: 6px; }
+    .style-row button { min-height: 48px; font-size: 16px; }
+    .file-btn { min-height: 48px; font-size: 16px; }
+    .cut-preview { font-size: 14px; color: #5a4630; min-height: 18px; }
+
+    /* Play layout */
+    #playScreen { position: relative; }
+    .hud {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 6px 10px; background: rgba(20, 24, 34, 0.72); color: #fff6e4;
+    }
+    .hud .chip {
+      min-height: 48px; padding: 6px 12px; border-radius: 14px;
+      background: rgba(255,246,228,0.12); display: flex; align-items: center; gap: 6px;
+      font-size: 20px;
+    }
+    .hud .spacer { flex: 1; }
+    .stage-wrap { flex: 1.15; min-height: 180px; position: relative; overflow: hidden; }
+    .stage { position: absolute; inset: 0; }
+    .scene-layer { position: absolute; inset: 0; }
+    .scene-layer svg { width: 100%; height: 100%; display: block; }
+    .scene-layer.gray { filter: grayscale(1) saturate(0.15) brightness(0.72) contrast(1.05); }
+    .scene-layer.color {
+      clip-path: circle(var(--light-r) at var(--light-x) var(--light-y));
+      transition: clip-path 700ms ease;
+    }
+    .lantern-glow {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at var(--light-x) var(--light-y),
+        rgba(255, 196, 80, 0.28) 0,
+        rgba(255, 170, 50, 0.12) calc(var(--light-r) * 0.72),
+        rgba(255, 160, 40, 0.0) var(--light-r),
+        rgba(10, 12, 20, 0.18) calc(var(--light-r) + 8%));
+      transition: background 700ms ease;
+    }
+    .stage.relit .scene-layer.gray { opacity: 0; transition: opacity 1.2s ease; }
+    .stage.relit .scene-layer.color { clip-path: none; }
+    .stage.relit .lantern-glow {
+      background: radial-gradient(circle at 50% 40%, rgba(255, 220, 120, 0.22), transparent 70%);
+    }
+    .panel {
+      flex: 0.95; min-height: 220px;
+      background: var(--panel);
+      border-top: 4px solid #c9a36a;
+      padding: 10px 14px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      overflow: auto;
+    }
+    .story {
+      font-size: var(--story); line-height: 1.35; margin: 0;
+    }
+    .who { font-size: 18px; color: #8a3b16; font-weight: 700; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .choices.one { grid-template-columns: 1fr; }
+    .choice {
+      min-height: 56px; text-align: left; padding: 10px 12px;
+      border: 3px solid #8a5a28; border-radius: 14px; background: #fff;
+      font-size: 20px; display: flex; align-items: center; gap: 8px;
+    }
+    .choice .ico { width: 36px; height: 36px; flex: 0 0 36px; }
+    .addons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dice-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .die {
+      width: 52px; height: 52px; border-radius: 10px; background: #fff;
+      border: 3px solid #2a2118; display: grid; place-items: center;
+      font-size: 26px; font-weight: 800;
+    }
+    .die.spark { background: #ffe08a; box-shadow: 0 0 0 3px #f0b429; }
+    .pass-card {
+      position: absolute; inset: 0; background: rgba(20,24,34,0.78);
+      display: flex; align-items: center; justify-content: center; z-index: 5;
+    }
+    .pass-inner {
+      background: var(--panel); border: 4px solid #c9a36a; border-radius: 24px;
+      padding: 24px; width: min(640px, calc(100% - 32px)); text-align: center;
+    }
+    .pass-inner h2 { font-size: 36px; margin: 8px 0; }
+    .together-pads {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .pad {
+      min-height: 88px; border-radius: 18px; border: 4px solid #2a2118;
+      font-size: 24px; font-weight: 800; color: #2a2118;
+    }
+    .pad.lit { box-shadow: 0 0 0 6px #fff, 0 0 24px #f0b429; }
+    .rune-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .rune {
+      width: 64px; height: 64px; border-radius: 14px; border: 3px solid #8a5a28;
+      background: #fff; display: grid; place-items: center;
+    }
+    .rune svg { width: 40px; height: 40px; }
+    .mix-picks { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      min-width: 72px; min-height: 72px; border-radius: 16px; border: 3px solid #2a2118;
+      font-weight: 800;
+    }
+    .grow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .real-dice { display: flex; flex-wrap: wrap; gap: 6px; }
+    .real-dice button { min-width: 48px; min-height: 48px; }
+
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr 1fr; }
+      .choices { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .title-card { bottom: 8px; }
+    }
+    @media (orientation: portrait) {
+      .stage-wrap { flex: 0.9; }
+      .panel { flex: 1.1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scene-layer.color, .lantern-glow, .stage.relit .scene-layer.gray { transition: none; }
+      * { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <section id="titleScreen" class="screen">
+      <div class="title-stage" id="titleArt"></div>
+      <div class="title-card">
+        <h1 class="title-font">The Lantern Keepers</h1>
+        <p>Chapter 1 · The Darkening of Emberwick</p>
+        <div class="tip">TV tip: on the iPad, open Control Center, tap Screen Mirroring, and choose your TV or AirPlay display. Everyone watches the same story.</div>
+        <div class="row">
+          <button class="btn" id="startBtn">Begin the chapter</button>
+          <button class="toggle" id="readToggle" type="button">Read to me: off</button>
+          <button class="toggle" id="diceToggle" type="button">Real dice: off</button>
+          <button class="toggle" id="muteToggle" type="button">Sound: on</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="heroScreen" class="screen hidden">
+      <div class="hero-head">
+        <h2 class="title-font">Make your four keepers</h2>
+        <p>A blank name keeps the lantern’s own name. Add a photo or drawing if you like.</p>
+      </div>
+      <div class="hero-grid" id="heroGrid"></div>
+      <div class="row" style="padding:10px 0 4px">
+        <button class="btn secondary" id="heroBack">Back</button>
+        <button class="btn" id="heroGo">Light the lanterns</button>
+      </div>
+    </section>
+
+    <section id="playScreen" class="screen hidden">
+      <div class="hud">
+        <div class="chip" id="flameChip">Flames 5/8</div>
+        <div class="chip" id="bunChip">Honey buns 0</div>
+        <button class="toggle" id="eatBun" type="button">Eat a bun</button>
+        <div class="spacer"></div>
+        <button class="toggle" id="hudRead" type="button">Read</button>
+        <button class="toggle" id="hudMute" type="button">Sound</button>
+      </div>
+      <div class="stage-wrap">
+        <div class="stage" id="stage">
+          <div class="scene-layer gray" id="sceneGray"></div>
+          <div class="scene-layer color" id="sceneColor"></div>
+          <div class="lantern-glow"></div>
+        </div>
+        <div class="pass-card hidden" id="passCard">
+          <div class="pass-inner">
+            <div id="passArt"></div>
+            <h2 class="title-font" id="passTitle">Pass the lantern</h2>
+            <p class="story" id="passText"></p>
+            <button class="btn" id="passBtn">I have the lantern</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="panel"></div>
+    </section>
+  </div>
+
+  <svg id="svgDefs" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2a3550"/><stop offset="1" stop-color="#6a5a78"/>
+      </linearGradient>
+      <linearGradient id="skyWarm" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f2b36a"/><stop offset="1" stop-color="#f6d7a2"/>
+      </linearGradient>
+      <radialGradient id="lanternCore" cx="50%" cy="40%" r="60%">
+        <stop offset="0" stop-color="#fff6c8"/><stop offset="0.45" stop-color="#f0b429"/><stop offset="1" stop-color="#c45c12"/>
+      </radialGradient>
+      <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#6d8a4a"/><stop offset="1" stop-color="#3f5a32"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const TAP_GUARD_MS = 330;
+    const TOGETHER_HOLD_MS = 1700;
+    const TOGETHER_GRACE_MS = 3500;
+    const SKILLS = ['strong', 'quick', 'clever', 'kind'];
+    const COLORS = ['red', 'yellow', 'blue', 'white'];
+    const HERO_DEFAULTS = {
+      red: { name: 'Ember', skills: { strong: 3, quick: 2, clever: 1, kind: 1 }, power: 'Hearth Roar' },
+      yellow: { name: 'Zip', skills: { strong: 1, quick: 3, clever: 2, kind: 1 }, power: 'Lightning Dash' },
+      blue: { name: 'Indigo', skills: { strong: 1, quick: 1, clever: 3, kind: 2 }, power: 'Star Map' },
+      white: { name: 'Pearl', skills: { strong: 2, quick: 1, clever: 1, kind: 3 }, power: 'Gentle Glow' }
+    };
+    const COLOR_HEX = { red: '#e24b3b', yellow: '#f0c43a', blue: '#3d6ad6', white: '#f4efe4', orange: '#f08a2a', green: '#3fa35a', purple: '#8a4ad6' };
+
+    const $ = (id) => document.getElementById(id);
+    const titleScreen = $('titleScreen');
+    const heroScreen = $('heroScreen');
+    const playScreen = $('playScreen');
+
+    let tapLockUntil = 0;
+    let audioCtx = null;
+    let muted = false;
+    let readToMe = false;
+    let realDice = false;
+    let lastSpeech = '';
+
+    const heroDraft = COLORS.map((color) => ({
+      color,
+      name: '',
+      readingStyle: color === 'yellow' ? 'picture' : color === 'blue' ? 'puzzle' : 'word',
+      portrait: null
+    }));
+
+    const state = {
+      heroes: [],
+      flames: 5,
+      honeyBuns: 0,
+      turnIndex: 0,
+      flags: {},
+      shards: { orange: false, green: false, purple: false },
+      scene: 'square',
+      cast: [],
+      relit: false,
+      page: 'title',
+      pendingCampfire: null,
+      obstacle: null,
+      gust: null,
+      together: null,
+      growIndex: 0,
+      location: null
+    };
+
+    function guardTap() {
+      tapLockUntil = Date.now() + TAP_GUARD_MS;
+    }
+    function tapOk() {
+      return Date.now() >= tapLockUntil;
+    }
+    function guarded(fn) {
+      return function (ev) {
+        if (!tapOk()) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
+        fn(ev);
+      };
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function tone(freq, dur, type, gain, when) {
+      if (muted || !audioCtx) return;
+      const t = audioCtx.currentTime + (when || 0);
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain || 0.08, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    function noiseBurst(dur, gain) {
+      if (muted || !audioCtx) return;
+      const n = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+      const d = n.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const src = audioCtx.createBufferSource();
+      const g = audioCtx.createGain();
+      src.buffer = n; g.gain.value = gain || 0.05;
+      src.connect(g); g.connect(audioCtx.destination); src.start();
+    }
+    const sfx = {
+      chime() { tone(660, 0.18, 'sine', 0.07); tone(880, 0.22, 'sine', 0.05, 0.08); },
+      dice() { noiseBurst(0.12, 0.06); tone(180, 0.08, 'square', 0.03); },
+      spark() { tone(980, 0.12, 'triangle', 0.07); tone(1320, 0.16, 'sine', 0.05, 0.06); },
+      miss() { tone(220, 0.18, 'sawtooth', 0.05); tone(140, 0.22, 'sawtooth', 0.04, 0.1); },
+      mix() { tone(520, 0.2, 'sine', 0.06); tone(780, 0.25, 'sine', 0.05, 0.1); tone(1040, 0.3, 'triangle', 0.04, 0.18); },
+      fire() { noiseBurst(0.4, 0.04); tone(90, 0.3, 'sine', 0.04); },
+      gust() { noiseBurst(0.5, 0.07); tone(160, 0.4, 'sine', 0.03); },
+      fanfare() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.28, 'triangle', 0.07, i * 0.12)); }
+    };
+
+    function speak(text) {
+      lastSpeech = text || '';
+      if (!readToMe || !window.speechSynthesis || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95; u.pitch = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function rankedSkills(skills) {
+      return SKILLS.slice().sort((a, b) => {
+        const d = skills[b] - skills[a];
+        return d !== 0 ? d : SKILLS.indexOf(a) - SKILLS.indexOf(b);
+      });
+    }
+    function bestSkill(hero) { return rankedSkills(hero.skills)[0]; }
+    function sparkTarget(hero) { return hero.readingStyle === 'puzzle' ? 5 : 4; }
+    function canGoBig(hero) { return hero.readingStyle !== 'picture'; }
+    function helpBonus(helper) { return helper.color === 'white' ? 2 : 1; }
+    function partyRuneDifficulty() {
+      if (state.heroes.some((h) => h.readingStyle === 'puzzle')) return 'puzzle';
+      if (state.heroes.some((h) => h.readingStyle === 'word')) return 'word';
+      return 'picture';
+    }
+    function currentHero() { return state.heroes[state.turnIndex % 4]; }
+    function nextTurn() { state.turnIndex = (state.turnIndex + 1) % 4; }
+    function clampFlames(n) { return Math.max(0, Math.min(8, n)); }
+    function lightRadius() {
+      if (state.relit) return '120%';
+      const map = [10, 16, 22, 28, 34, 40, 48, 56, 64];
+      return map[state.flames] + '%';
+    }
+    function applyLight() {
+      const stage = $('stage');
+      stage.style.setProperty('--light-r', lightRadius());
+      stage.classList.toggle('relit', !!state.relit);
+    }
+    function updateHud() {
+      $('flameChip').textContent = 'Flames ' + state.flames + '/8';
+      $('bunChip').textContent = 'Honey buns ' + state.honeyBuns;
+      $('eatBun').disabled = state.honeyBuns <= 0 || state.flames >= 8;
+      applyLight();
+    }
+
+    function maybeCampfire(after) {
+      if (state.flames > 0) { after(); return; }
+      state.pendingCampfire = after;
+      showCampfire();
+    }
+    function spendFlame() {
+      state.flames = clampFlames(state.flames - 1);
+      updateHud();
+    }
+    function addFlames(n) {
+      state.flames = clampFlames(state.flames + n);
+      updateHud();
+    }
+
+    /* ---------- paper cut-out ---------- */
+    function cutOutPaper(img) {
+      const max = 512;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const image = ctx.getImageData(0, 0, w, h);
+      const px = image.data;
+      const idx = (x, y) => (y * w + x) * 4;
+      function sample(x, y) {
+        const i = idx(x, y);
+        return [px[i], px[i + 1], px[i + 2]];
+      }
+      const corners = [sample(2, 2), sample(w - 3, 2), sample(2, h - 3), sample(w - 3, h - 3)];
+      const paper = [0, 1, 2].map((c) => Math.round(corners.reduce((s, p) => s + p[c], 0) / 4));
+      function isPaper(x, y) {
+        const i = idx(x, y);
+        const r = px[i], g = px[i + 1], b = px[i + 2];
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const maxc = Math.max(r, g, b), minc = Math.min(r, g, b);
+        const sat = maxc === 0 ? 0 : (maxc - minc) / maxc;
+        const dist = Math.hypot(r - paper[0], g - paper[1], b - paper[2]);
+        return (lum > 198 && sat < 0.22) || dist < 38;
+      }
+      const seen = new Uint8Array(w * h);
+      const stack = [];
+      for (let x = 0; x < w; x++) { stack.push(x, 0, x, h - 1); }
+      for (let y = 0; y < h; y++) { stack.push(0, y, w - 1, y); }
+      while (stack.length) {
+        const y = stack.pop(); const x = stack.pop();
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        const p = y * w + x;
+        if (seen[p]) continue;
+        seen[p] = 1;
+        if (!isPaper(x, y)) continue;
+        px[idx(x, y) + 3] = 0;
+        stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+      }
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = idx(x, y);
+          if (px[i + 3] === 0) continue;
+          let edge = 0;
+          if (px[idx(x + 1, y) + 3] === 0) edge++;
+          if (px[idx(x - 1, y) + 3] === 0) edge++;
+          if (px[idx(x, y + 1) + 3] === 0) edge++;
+          if (px[idx(x, y - 1) + 3] === 0) edge++;
+          if (edge) px[i + 3] = Math.max(40, 255 - edge * 50);
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+      let minX = w, minY = h, maxX = 0, maxY = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (px[idx(x, y) + 3] > 20) {
+            if (x < minX) minX = x; if (y < minY) minY = y;
+            if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) return canvas.toDataURL('image/png');
+      const pad = 8;
+      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+      maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+      const cw = maxX - minX + 1, ch = maxY - minY + 1;
+      const out = document.createElement('canvas');
+      out.width = cw; out.height = ch;
+      out.getContext('2d').drawImage(canvas, minX, minY, cw, ch, 0, 0, cw, ch);
+      return out.toDataURL('image/png');
+    }
+
+    /* ---------- SVG art ---------- */
+    function icon(name) {
+      const common = 'viewBox="0 0 40 40" class="ico" aria-hidden="true"';
+      const icons = {
+        loaf: '<svg ' + common + '><ellipse cx="20" cy="22" rx="14" ry="10" fill="#d9a15a" stroke="#6a3e16" stroke-width="2"/><path d="M10 20c4-6 16-6 20 0" fill="none" stroke="#6a3e16" stroke-width="2"/></svg>',
+        strong: '<svg ' + common + '><rect x="8" y="16" width="24" height="10" rx="3" fill="#c98412" stroke="#2a2118" stroke-width="2"/><circle cx="10" cy="21" r="5" fill="#e24b3b" stroke="#2a2118" stroke-width="2"/><circle cx="30" cy="21" r="5" fill="#e24b3b" stroke="#2a2118" stroke-width="2"/></svg>',
+        quick: '<svg ' + common + '><path d="M8 24 L22 8 L18 20 H32 L16 34 L20 22 Z" fill="#f0c43a" stroke="#2a2118" stroke-width="2"/></svg>',
+        clever: '<svg ' + common + '><circle cx="20" cy="18" r="10" fill="#f6ead2" stroke="#2a2118" stroke-width="2"/><rect x="16" y="28" width="8" height="5" fill="#c9a36a" stroke="#2a2118" stroke-width="2"/></svg>',
+        kind: '<svg ' + common + '><path d="M20 32 C8 22 10 10 20 16 C30 10 32 22 20 32Z" fill="#e24b3b" stroke="#2a2118" stroke-width="2"/></svg>',
+        sun: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="#f0b429" stroke="#2a2118" stroke-width="2"/><g stroke="#c98412" stroke-width="2"><path d="M20 4v6M20 30v6M4 20h6M30 20h6M8 8l4 4M28 28l4 4M32 8l-4 4M12 28l-4 4"/></g></svg>',
+        moon: '<svg viewBox="0 0 40 40"><path d="M24 6a14 14 0 1 0 8 24 12 12 0 1 1-8-24z" fill="#d9e4ff" stroke="#2a2118" stroke-width="2"/></svg>',
+        star: '<svg viewBox="0 0 40 40"><path d="M20 4l4 10h11l-9 7 3 11-9-6-9 6 3-11-9-7h11z" fill="#f0c43a" stroke="#2a2118" stroke-width="2"/></svg>',
+        leaf: '<svg viewBox="0 0 40 40"><path d="M8 30 C10 10 30 8 32 10 C30 28 16 34 8 30Z" fill="#3fa35a" stroke="#2a2118" stroke-width="2"/></svg>',
+        wave: '<svg viewBox="0 0 40 40"><path d="M4 22c6-8 10 8 16 0s10 8 16 0" fill="none" stroke="#3d6ad6" stroke-width="3"/></svg>'
+      };
+      return icons[name] || icons.kind;
+    }
+
+    function keeperInner(color) {
+      const cloth = COLOR_HEX[color];
+      const hair = { red: '#7a2418', yellow: '#d4a017', blue: '#1b2c66', white: '#c4ae86' }[color];
+      let extra = '';
+      if (color === 'red') extra = '<path d="M28 78c10 10 34 10 44 0v10c-12 10-32 10-44 0z" fill="#8a2a1a" stroke="#2a2118" stroke-width="2"/>';
+      if (color === 'yellow') extra = '<path d="M30 36c8-18 18-8 22-20 6 12 16 6 22 18" fill="' + hair + '"/><path d="M78 92h16l-4 18h-14z" fill="#c98412" stroke="#2a2118" stroke-width="2"/>';
+      if (color === 'blue') extra = '<circle cx="42" cy="52" r="8" fill="none" stroke="#2a2118" stroke-width="2"/><circle cx="62" cy="52" r="8" fill="none" stroke="#2a2118" stroke-width="2"/><path d="M50 52h4" stroke="#2a2118" stroke-width="2"/><rect x="18" y="88" width="16" height="22" rx="2" fill="#f6ead2" stroke="#2a2118" stroke-width="2"/>';
+      if (color === 'white') extra = '<path d="M70 40c10 8 12 28 4 40" fill="none" stroke="' + hair + '" stroke-width="6"/><path d="M26 86c8 16 40 16 48 0v18c-10 12-38 12-48 0z" fill="#efe6d2" stroke="#2a2118" stroke-width="2"/>';
+      return '<ellipse cx="52" cy="146" rx="30" ry="7" fill="rgba(0,0,0,0.16)"/>' +
+        '<path d="M30 86c0-8 10-14 22-14s22 6 22 14v40c0 10-10 16-22 16s-22-6-22-16z" fill="' + cloth + '" stroke="#2a2118" stroke-width="3"/>' +
+        extra +
+        '<circle cx="52" cy="50" r="26" fill="#f3d2b0" stroke="#2a2118" stroke-width="3"/>' +
+        '<path d="M28 46c4-22 44-24 50-2c-10-8-40-8-50 2z" fill="' + hair + '"/>' +
+        '<circle cx="43" cy="52" r="3.2" fill="#2a2118"/><circle cx="61" cy="52" r="3.2" fill="#2a2118"/>' +
+        '<circle cx="44.2" cy="51" r="1" fill="#fff"/><circle cx="62.2" cy="51" r="1" fill="#fff"/>' +
+        '<ellipse cx="38" cy="60" rx="4" ry="2.2" fill="#e7a090"/><ellipse cx="66" cy="60" rx="4" ry="2.2" fill="#e7a090"/>' +
+        '<path d="M44 66c6 6 12 6 16 0" fill="none" stroke="#2a2118" stroke-width="2"/>' +
+        '<rect x="74" y="90" width="20" height="28" rx="4" fill="url(#lanternCore)" stroke="#2a2118" stroke-width="2"/>' +
+        '<rect x="80" y="84" width="8" height="8" fill="#c9a36a" stroke="#2a2118" stroke-width="2"/>';
+    }
+    function keeperSvg(color, portrait) {
+      if (portrait) return '<img alt="" src="' + portrait + '">';
+      return '<svg viewBox="0 0 110 156">' + keeperInner(color) + '</svg>';
+    }
+
+    function bakerSvg(helped) {
+      return '<g>' +
+        '<ellipse cx="0" cy="86" rx="38" ry="9" fill="rgba(0,0,0,0.14)"/>' +
+        '<path d="M-30 18c0-10 12-18 30-18s30 8 30 18v52c0 12-12 18-30 18s-30-6-30-18z" fill="#f0d2b0" stroke="#2a2118" stroke-width="3"/>' +
+        '<path d="M-32 34h64v40c0 8-12 14-32 14s-32-6-32-14z" fill="#f7f1e4" stroke="#2a2118" stroke-width="3"/>' +
+        '<circle cx="0" cy="-6" r="26" fill="#f3d2b0" stroke="#2a2118" stroke-width="3"/>' +
+        '<path d="M-26 -8c2-22 50-22 52 0c-8-10-44-10-52 0z" fill="#efe8dc" stroke="#2a2118" stroke-width="2"/>' +
+        '<ellipse cx="0" cy="-28" rx="22" ry="10" fill="#f6ead2" stroke="#2a2118" stroke-width="2"/>' +
+        '<circle cx="-8" cy="-4" r="3" fill="#2a2118"/><circle cx="8" cy="-4" r="3" fill="#2a2118"/>' +
+        (helped ? '<path d="M-8 10c6 7 12 7 16 0" fill="none" stroke="#2a2118" stroke-width="2"/>' : '<path d="M-8 12h16" stroke="#2a2118" stroke-width="2"/>') +
+        '<ellipse cx="28" cy="48" rx="16" ry="10" fill="#d9a15a" stroke="#6a3e16" stroke-width="2"/>' +
+        '</g>';
+    }
+    function smudgeSvg() {
+      return '<g>' +
+        '<ellipse cx="0" cy="34" rx="30" ry="8" fill="rgba(0,0,0,0.2)"/>' +
+        '<ellipse cx="0" cy="10" rx="28" ry="20" fill="#3a332c" stroke="#2a2118" stroke-width="3"/>' +
+        '<path d="M-22 -2c-10-16-2-24 8-16" fill="#3a332c" stroke="#2a2118" stroke-width="2"/>' +
+        '<path d="M22 -2c10-16 2-24-8-16" fill="#3a332c" stroke="#2a2118" stroke-width="2"/>' +
+        '<circle cx="-8" cy="6" r="4" fill="#f0b429"/><circle cx="8" cy="6" r="4" fill="#f0b429"/>' +
+        '<circle cx="-7" cy="5" r="1.4" fill="#2a2118"/><circle cx="9" cy="5" r="1.4" fill="#2a2118"/>' +
+        '<ellipse cx="0" cy="16" rx="5" ry="3" fill="#2a2118"/>' +
+        '<path d="M-8 22c5 5 11 5 16 0" fill="none" stroke="#f0b429" stroke-width="2"/>' +
+        '<path d="M24 16c14 4 18 16 8 20" fill="none" stroke="#3a332c" stroke-width="6"/>' +
+        '</g>';
+    }
+    function villagerSvg(hue, hat) {
+      return '<g>' +
+        '<ellipse cx="0" cy="52" rx="20" ry="6" fill="rgba(0,0,0,0.12)"/>' +
+        '<path d="M-16 8c0-6 6-10 16-10s16 4 16 10v30c0 8-6 12-16 12s-16-4-16-12z" fill="' + hue + '" stroke="#2a2118" stroke-width="2"/>' +
+        '<circle cx="0" cy="-8" r="16" fill="#f3d2b0" stroke="#2a2118" stroke-width="2"/>' +
+        '<path d="M-16 -10c3-14 29-14 32 0" fill="' + (hat || '#6a4a2a') + '"/>' +
+        '<circle cx="-5" cy="-6" r="2" fill="#2a2118"/><circle cx="5" cy="-6" r="2" fill="#2a2118"/>' +
+        '<path d="M-4 2c3 3 6 3 8 0" fill="none" stroke="#2a2118" stroke-width="1.6"/>' +
+        '</g>';
+    }
+    function makerSvg() {
+      return '<g>' + villagerSvg('#8a4ad6', '#4a3068') +
+        '<circle cx="-6" cy="-6" r="6" fill="none" stroke="#2a2118" stroke-width="1.6"/>' +
+        '<circle cx="6" cy="-6" r="6" fill="none" stroke="#2a2118" stroke-width="1.6"/>' +
+        '</g>';
+    }
+    function partyCast(y) {
+      const heroes = state.heroes.length ? state.heroes : COLORS.map((color) => ({ color }));
+      return heroes.map((h, i) => {
+        const x = 210 + i * 78;
+        return '<g transform="translate(' + x + ',' + (y || 300) + ') scale(0.92)">' + keeperInner(h.color) + '</g>';
+      }).join('');
+    }
+    function cottage(x, y, w, h, wall, roof) {
+      return '<g transform="translate(' + x + ',' + y + ')">' +
+        '<rect x="0" y="28" width="' + w + '" height="' + h + '" fill="' + wall + '" stroke="#2a2118" stroke-width="3"/>' +
+        '<polygon points="-8,28 ' + (w / 2) + ',-8 ' + (w + 8) + ',28" fill="' + roof + '" stroke="#2a2118" stroke-width="3"/>' +
+        '<rect x="' + (w * 0.18) + '" y="48" width="22" height="22" fill="#f0d78a" stroke="#2a2118" stroke-width="2"/>' +
+        '<rect x="' + (w * 0.58) + '" y="48" width="22" height="22" fill="#f0d78a" stroke="#2a2118" stroke-width="2"/>' +
+        '<rect x="' + (w * 0.4) + '" y="' + (h - 4) + '" width="24" height="32" fill="#6a3e16" stroke="#2a2118" stroke-width="2"/>' +
+        '</g>';
+    }
+    function wrapScene(inner) {
+      return '<svg viewBox="0 0 1180 520" preserveAspectRatio="xMidYMid meet">' + inner + '</svg>';
+    }
+
+    function sceneSvg(name) {
+      const sky = state.relit ? 'url(#skyWarm)' : 'url(#skyNight)';
+      if (name === 'title' || name === 'finale') {
+        const lit = name === 'finale' || state.relit;
+        return wrapScene(
+          '<rect width="1180" height="520" fill="' + (lit ? 'url(#skyWarm)' : 'url(#skyNight)') + '"/>' +
+          '<circle cx="980" cy="78" r="40" fill="' + (lit ? '#ffe08a' : '#d9e4ff') + '"/>' +
+          '<circle cx="180" cy="70" r="2" fill="#fff"/><circle cx="260" cy="40" r="2" fill="#fff"/><circle cx="860" cy="50" r="2" fill="#fff"/>' +
+          '<path d="M0 300 Q280 240 590 290 T1180 270 V520 H0Z" fill="url(#hill)"/>' +
+          cottage(90, 300, 110, 90, '#c9844a', '#8a3b16') +
+          cottage(230, 318, 90, 78, '#d9a15a', '#6a3e16') +
+          cottage(860, 308, 120, 92, '#b98462', '#6a3040') +
+          cottage(1000, 322, 88, 74, '#c9a36a', '#5a4630') +
+          '<g transform="translate(590,168)">' +
+          '<rect x="-22" y="70" width="44" height="150" fill="#6a4a2a" stroke="#2a2118" stroke-width="3"/>' +
+          '<polygon points="-86,70 0,-78 86,70" fill="' + (lit ? '#f0b429' : '#6a7080') + '" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="-52" y="-8" width="104" height="92" rx="10" fill="' + (lit ? 'url(#lanternCore)' : '#4a5368') + '" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="-18" y="-28" width="36" height="22" fill="#c9a36a" stroke="#2a2118" stroke-width="2"/>' +
+          (lit ? '<circle cx="0" cy="36" r="120" fill="rgba(255,200,80,0.2)"/>' : '') +
+          '</g>' +
+          (name === 'title' ? partyCast(248) : partyCast(310))
+        );
+      }
+      if (name === 'square') {
+        return wrapScene(
+          '<rect width="1180" height="520" fill="' + sky + '"/>' +
+          '<rect y="250" width="1180" height="270" fill="#c4b08a"/>' +
+          '<g fill="#b89a6a">' +
+          '<ellipse cx="80" cy="300" rx="18" ry="8"/><ellipse cx="160" cy="340" rx="16" ry="7"/><ellipse cx="240" cy="390" rx="18" ry="8"/>' +
+          '<ellipse cx="980" cy="320" rx="18" ry="8"/><ellipse cx="1060" cy="370" rx="16" ry="7"/>' +
+          '</g>' +
+          '<ellipse cx="590" cy="300" rx="100" ry="30" fill="#7aa0b8" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="556" y="188" width="68" height="96" rx="8" fill="#d9c7a0" stroke="#2a2118" stroke-width="3"/>' +
+          '<circle cx="590" cy="188" r="16" fill="#9ec4d8" stroke="#2a2118" stroke-width="2"/>' +
+          cottage(70, 168, 170, 120, '#e2b07a', '#c45c26') +
+          '<text x="155" y="250" text-anchor="middle" font-size="22" fill="#2a2118">Bakery</text>' +
+          '<g transform="translate(860,70)">' +
+          '<rect x="50" y="90" width="86" height="230" fill="#b9a27a" stroke="#2a2118" stroke-width="3"/>' +
+          '<polygon points="36,90 93,18 150,90" fill="#6a7080" stroke="#2a2118" stroke-width="3"/>' +
+          '<circle cx="93" cy="140" r="22" fill="#f0c43a" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="78" y="250" width="30" height="70" fill="#6a3e16" stroke="#2a2118" stroke-width="2"/>' +
+          '</g>' +
+          cottage(470, 150, 160, 110, '#d7c4e8', '#8a4ad6') +
+          '<g transform="translate(330,340)">' + villagerSvg('#c98412', '#8a3b16') + '</g>' +
+          '<g transform="translate(820,350)">' + villagerSvg('#3d6ad6', '#1d2f6a') + '</g>' +
+          partyCast(292)
+        );
+      }
+      if (name === 'bakery') {
+        return wrapScene(
+          '<rect width="1180" height="520" fill="#f0d2a4"/>' +
+          '<rect y="300" width="1180" height="220" fill="#c9844a"/>' +
+          '<rect x="40" y="40" width="250" height="210" rx="14" fill="#6a3e16" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="70" y="80" width="190" height="120" rx="8" fill="#f0b429"/>' +
+          '<path d="M90 200c20-40 50-40 70 0" fill="#e24b3b"/>' +
+          '<rect x="340" y="210" width="500" height="36" fill="#8a5a28" stroke="#2a2118" stroke-width="3"/>' +
+          '<ellipse cx="430" cy="198" rx="42" ry="18" fill="#d9a15a" stroke="#6a3e16" stroke-width="2"/>' +
+          '<ellipse cx="530" cy="196" rx="28" ry="14" fill="#f0c43a" stroke="#6a3e16" stroke-width="2"/>' +
+          '<rect x="900" y="50" width="220" height="160" fill="#f6ead2" stroke="#2a2118" stroke-width="3"/>' +
+          '<text x="1010" y="100" text-anchor="middle" font-size="20" fill="#8a3b16">Honey bread</text>' +
+          '<text x="1010" y="132" text-anchor="middle" font-size="16" fill="#5a4630">flour · song · morning</text>' +
+          '<g transform="translate(860,250)">' + bakerSvg(!!state.flags.bakerHelped) + '</g>' +
+          partyCast(292)
+        );
+      }
+      if (name === 'tower') {
+        return wrapScene(
+          '<rect width="1180" height="520" fill="' + sky + '"/>' +
+          '<path d="M0 320 Q300 270 1180 330 V520 H0Z" fill="#6d8a4a"/>' +
+          '<rect x="520" y="40" width="150" height="340" fill="#b9a27a" stroke="#2a2118" stroke-width="3"/>' +
+          '<polygon points="500,40 595,-20 690,40" fill="#6a7080" stroke="#2a2118" stroke-width="3"/>' +
+          '<circle cx="595" cy="120" r="30" fill="#f0c43a" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="575" y="250" width="40" height="130" fill="#6a3e16" stroke="#2a2118" stroke-width="2"/>' +
+          '<path d="M595 150 v90" stroke="#8a5a28" stroke-width="4"/>' +
+          '<g transform="translate(250,210)">' +
+          '<circle cx="0" cy="0" r="86" fill="#efe0c0" stroke="#8a5a28" stroke-width="12"/>' +
+          '<path d="M0 0 L0 -86 M0 0 L74 40 M0 0 L-70 48 M0 0 L40 -70" stroke="#8a5a28" stroke-width="10"/>' +
+          '<circle cx="0" cy="0" r="12" fill="#c98412" stroke="#2a2118" stroke-width="2"/>' +
+          '</g>' +
+          '<g transform="translate(900,300)">' + villagerSvg('#6d8a4a', '#3f5a32') + '</g>' +
+          partyCast(300)
+        );
+      }
+      if (name === 'workshop') {
+        return wrapScene(
+          '<rect width="1180" height="520" fill="#e4d4f0"/>' +
+          '<rect y="310" width="1180" height="210" fill="#8a6a4a"/>' +
+          '<rect x="60" y="40" width="220" height="250" fill="#f6ead2" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="84" y="64" width="76" height="90" fill="#e24b3b" stroke="#2a2118" stroke-width="2"/>' +
+          '<rect x="176" y="64" width="76" height="90" fill="#3d6ad6" stroke="#2a2118" stroke-width="2"/>' +
+          '<rect x="84" y="170" width="76" height="90" fill="#f0c43a" stroke="#2a2118" stroke-width="2"/>' +
+          '<rect x="176" y="170" width="76" height="90" fill="#3fa35a" stroke="#2a2118" stroke-width="2"/>' +
+          '<rect x="360" y="220" width="340" height="28" fill="#6a4a2a" stroke="#2a2118" stroke-width="3"/>' +
+          '<circle cx="430" cy="206" r="16" fill="#e24b3b" stroke="#2a2118" stroke-width="2"/>' +
+          '<circle cx="480" cy="206" r="16" fill="#f0c43a" stroke="#2a2118" stroke-width="2"/>' +
+          '<circle cx="530" cy="206" r="16" fill="#3d6ad6" stroke="#2a2118" stroke-width="2"/>' +
+          '<rect x="760" y="70" width="160" height="180" fill="#5a3a28" stroke="#2a2118" stroke-width="3"/>' +
+          '<circle cx="840" cy="150" r="28" fill="#8a4ad6"/>' +
+          '<g transform="translate(980,250)">' + makerSvg() + '</g>' +
+          partyCast(300)
+        );
+      }
+      if (name === 'alley') {
+        return wrapScene(
+          '<rect width="1180" height="520" fill="#3a3344"/>' +
+          '<rect y="300" width="1180" height="220" fill="#4a4038"/>' +
+          '<rect x="40" y="40" width="220" height="320" fill="#5a4a40" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="80" y="90" width="50" height="60" fill="#2a3344" stroke="#2a2118" stroke-width="2"/>' +
+          '<rect x="920" y="20" width="220" height="340" fill="#4a3e38" stroke="#2a2118" stroke-width="3"/>' +
+          '<rect x="980" y="80" width="54" height="64" fill="#2a3344" stroke="#2a2118" stroke-width="2"/>' +
+          '<ellipse cx="590" cy="360" rx="80" ry="20" fill="#6a3e16"/>' +
+          '<rect x="540" y="300" width="100" height="50" rx="8" fill="#5a4030" stroke="#2a2118" stroke-width="3"/>' +
+          '<g transform="translate(590,300)">' + smudgeSvg() + '</g>' +
+          partyCast(300)
+        );
+      }
+      if (name === 'campfire') {
+        return wrapScene(
+          '<rect width="1180" height="520" fill="#1d2433"/>' +
+          '<circle cx="160" cy="70" r="2" fill="#fff"/><circle cx="300" cy="40" r="2" fill="#fff"/><circle cx="880" cy="60" r="3" fill="#fff"/><circle cx="1000" cy="90" r="2" fill="#fff"/>' +
+          '<path d="M0 340 Q400 290 1180 350 V520 H0Z" fill="#2f3a2a"/>' +
+          '<ellipse cx="590" cy="360" rx="90" ry="24" fill="#3a2a1a"/>' +
+          '<rect x="530" y="348" width="120" height="16" rx="6" fill="#6a3e16" transform="rotate(-12 590 356)"/>' +
+          '<rect x="530" y="348" width="120" height="16" rx="6" fill="#8a5a28" transform="rotate(14 590 356)"/>' +
+          '<path d="M590 350 C550 280 590 240 590 180 C630 250 640 290 590 350Z" fill="#f08a2a"/>' +
+          '<path d="M590 340 C568 290 590 260 590 220 C612 270 618 300 590 340Z" fill="#ffe08a"/>' +
+          partyCast(300)
+        );
+      }
+      return sceneSvg('square');
+    }
+
+    function paintScene(name, castNote) {
+      state.scene = name;
+      const markup = sceneSvg(name);
+      $('sceneGray').innerHTML = markup;
+      $('sceneColor').innerHTML = markup;
+      applyLight();
+    }
+
+    /* ---------- screens ---------- */
+    function show(el) {
+      [titleScreen, heroScreen, playScreen].forEach((s) => s.classList.add('hidden'));
+      el.classList.remove('hidden');
+      guardTap();
+    }
+
+    function renderTitleArt() {
+      $('titleArt').innerHTML =
+        '<div class="scene-layer gray">' + sceneSvg('title') + '</div>' +
+        '<div class="scene-layer color" style="--light-r:30%;--light-x:50%;--light-y:62%">' + sceneSvg('title') + '</div>' +
+        '<div class="lantern-glow" style="--light-r:30%;--light-x:50%;--light-y:62%"></div>';
+    }
+
+    function renderHeroes() {
+      const grid = $('heroGrid');
+      grid.innerHTML = '';
+      heroDraft.forEach((draft, i) => {
+        const def = HERO_DEFAULTS[draft.color];
+        const card = document.createElement('div');
+        card.className = 'hero-card';
+        card.innerHTML =
+          '<h3 class="title-font" style="color:' + (draft.color === 'white' ? '#8a5a28' : COLOR_HEX[draft.color]) + '">' + draft.color.toUpperCase() + ' lantern</h3>' +
+          '<div class="portrait-wrap" id="port' + i + '">' + keeperSvg(draft.color, draft.portrait) + '</div>' +
+          '<input type="text" maxlength="16" placeholder="' + def.name + '" value="' + draft.name.replace(/"/g, '') + '" data-i="' + i + '">' +
+          '<div class="skills"><span>Strong ' + def.skills.strong + '</span><span>Quick ' + def.skills.quick + '</span><span>Clever ' + def.skills.clever + '</span><span>Kind ' + def.skills.kind + '</span></div>' +
+          '<div class="style-row">' +
+          ['picture', 'word', 'puzzle'].map((st) => '<button type="button" class="toggle' + (draft.readingStyle === st ? ' on' : '') + '" data-style="' + st + '" data-i="' + i + '">' +
+            (st === 'picture' ? 'Picture reader' : st === 'word' ? 'Word reader' : 'Puzzle master') + '</button>').join('') +
+          '</div>' +
+          '<label class="btn secondary file-btn">Photo or drawing<input type="file" accept="image/*" hidden data-file="' + i + '"></label>' +
+          '<div class="cut-preview" id="cut' + i + '">' + (draft.portrait ? 'Paper cut away. This portrait will join the party.' : 'Optional: snap a drawing on white paper.') + '</div>';
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('input[type="text"]').forEach((inp) => {
+        inp.addEventListener('input', () => { heroDraft[+inp.dataset.i].name = inp.value; });
+      });
+      grid.querySelectorAll('button[data-style]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          heroDraft[+btn.dataset.i].readingStyle = btn.dataset.style;
+          renderHeroes();
+        });
+      });
+      grid.querySelectorAll('input[type="file"]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const file = inp.files && inp.files[0];
+          if (!file) return;
+          const i = +inp.dataset.file;
+          const img = new Image();
+          img.onload = () => {
+            heroDraft[i].portrait = cutOutPaper(img);
+            renderHeroes();
+          };
+          img.src = URL.createObjectURL(file);
+        });
+      });
+    }
+
+    function startGame() {
+      state.heroes = heroDraft.map((d) => {
+        const def = HERO_DEFAULTS[d.color];
+        const name = (d.name || '').trim() || def.name;
+        return {
+          color: d.color,
+          name,
+          skills: Object.assign({}, def.skills),
+          readingStyle: d.readingStyle,
+          specialUsed: false,
+          portrait: d.portrait,
+          power: def.power
+        };
+      });
+      state.flames = 5;
+      state.honeyBuns = 0;
+      state.turnIndex = 0;
+      state.flags = {};
+      state.shards = { orange: false, green: false, purple: false };
+      state.relit = false;
+      state.growIndex = 0;
+      show(playScreen);
+      updateHud();
+      sayPages([
+        'Once, the Great Lantern of Emberwick kept every color, every recipe, and every song.',
+        'Last night the lantern went out. The village turned gray, and people forgot the things they loved.',
+        'Four keepers still hold small lanterns. Gather three pieces of colored glass, and the Great Lantern can shine again.'
+      ], () => goHub());
+    }
+
+    function setPanel(html, speech) {
+      $('panel').innerHTML = html;
+      speak(speech || '');
+      guardTap();
+    }
+
+    function sayPages(pages, done) {
+      let i = 0;
+      function showPage() {
+        paintScene(state.scene);
+        setPanel('<p class="story">' + pages[i] + '</p><div class="row"><button class="btn" id="nextSay">Next</button></div>', pages[i]);
+        $('nextSay').onclick = guarded(() => {
+          sfx.chime();
+          i += 1;
+          if (i >= pages.length) done();
+          else showPage();
+        });
+      }
+      showPage();
+    }
+
+    function showCampfire() {
+      paintScene('campfire');
+      sfx.fire();
+      const text = 'The lanterns flicker out. The keepers sit by a campfire, share a story, and the flames come back — four warm lights.';
+      setPanel('<p class="who">Campfire</p><p class="story">' + text + '</p><div class="row"><button class="btn" id="campNext">Warm up</button></div>', text);
+      $('campNext').onclick = guarded(() => {
+        state.flames = 4;
+        updateHud();
+        const after = state.pendingCampfire;
+        state.pendingCampfire = null;
+        if (after) after();
+      });
+    }
+
+    function passLantern(then) {
+      const hero = currentHero();
+      $('passCard').classList.remove('hidden');
+      $('passArt').innerHTML = '<div class="portrait-wrap" style="height:140px;margin:0 auto;width:140px">' + keeperSvg(hero.color, hero.portrait) + '</div>';
+      $('passTitle').textContent = 'Pass the lantern to ' + hero.name;
+      $('passText').textContent = hero.name + ' holds the ' + hero.color + ' lantern. It is their turn.';
+      speak('Pass the lantern to ' + hero.name);
+      guardTap();
+      $('passBtn').onclick = guarded(() => {
+        $('passCard').classList.add('hidden');
+        then();
+      });
+    }
+
+    function goHub() {
+      if (state.shards.orange && state.shards.green && state.shards.purple && !state.flags.smudge) {
+        return goSmudge();
+      }
+      if (state.shards.orange && state.shards.green && state.shards.purple && state.flags.smudge && !state.flags.gustDone) {
+        return goGust();
+      }
+      paintScene('square');
+      const left = [];
+      if (!state.shards.orange) left.push(['bakery', 'The Bakery']);
+      if (!state.shards.green) left.push(['tower', 'The Bell Tower']);
+      if (!state.shards.purple) left.push(['workshop', "The Lanternmaker's Workshop"]);
+      let html = '<p class="story">Emberwick Square is quiet and gray. Where should the keepers go?</p><div class="choices one">';
+      left.forEach((loc) => {
+        html += '<button class="choice" data-loc="' + loc[0] + '">' + loc[1] + '</button>';
+      });
+      html += '</div>';
+      setPanel(html, 'Emberwick Square is quiet and gray. Where should the keepers go?');
+      $('panel').querySelectorAll('[data-loc]').forEach((btn) => {
+        btn.onclick = guarded(() => enterLocation(btn.dataset.loc));
+      });
+    }
+
+    function enterLocation(id) {
+      state.location = id;
+      if (id === 'bakery') return bakeryStart();
+      if (id === 'tower') return towerStart();
+      if (id === 'workshop') return workshopStart();
+    }
+
+    const OBSTACLES = {
+      bakery: {
+        scene: 'bakery',
+        ask: '"What IS this thing?" The baker pokes her bread.',
+        options: {
+          kind: { icon: 'loaf', short: 'Let her smell it', long: 'Hold the loaf under her nose so she can smell it',
+            win: 'The baker breathes in. "Honey bread! I remember!" She laughs and hugs the loaf.',
+            miss: 'The baker sneezes a cloud of flour. The loaf still looks like a gray shoe, but she is smiling now.' },
+          strong: { icon: 'strong', short: 'Break the crust', long: 'Break the hard crust so the warm smell can escape',
+            win: 'Crack! The crust splits and the bakery smells like morning again.',
+            miss: 'The loaf bonks the counter and rolls away like a stubborn stone. The baker giggles.' },
+          quick: { icon: 'quick', short: 'Fan the oven', long: 'Fan the oven fast so the bakery smells like morning again',
+            win: 'Whoosh! Warm air whirls through the shop and the baker remembers her oven.',
+            miss: 'The fan becomes a flour storm. Everyone looks like powdered donuts.' },
+          clever: { icon: 'clever', short: 'Read the recipe', long: 'Read the faded recipe card on the wall',
+            win: 'The faded words return: honey, flour, a pinch of song. The baker claps.',
+            miss: 'The letters wriggle into doodles of cats. The baker decides cats can wait.' }
+        }
+      },
+      tower: {
+        scene: 'tower',
+        ask: 'The mill wheel is stuck, and the silent bell will not wake.',
+        options: {
+          strong: { icon: 'strong', short: 'Push the wheel', long: 'Push the mill wheel with all your might',
+            win: 'The wheel groans, then turns. Wind remembers how to dance.',
+            miss: 'The wheel squeaks a rude little song and stays put. Everyone bows anyway.' },
+          quick: { icon: 'quick', short: 'Catch the rope', long: 'Catch the flying bell rope before it tangles',
+            win: 'You snatch the rope. The bell gives a shy, silvery ping.',
+            miss: 'The rope loops around a boot. Hop, hop, hop — then everyone laughs.' },
+          clever: { icon: 'clever', short: 'Count the chimes', long: 'Count the silent chimes carved on the tower stones',
+            win: 'One, two, three — the stones glow, and the bell remembers its numbers.',
+            miss: 'You count to potato by accident. The bell is not impressed, but it is curious.' },
+          kind: { icon: 'kind', short: 'Sing to the bell', long: 'Sing a gentle song so the sleepy bell feels safe',
+            win: 'The bell hums along, then rings a warm hello across the roofs.',
+            miss: 'Your song becomes a kazoo noise. The bell peeks out, interested.' }
+        }
+      },
+      workshop: {
+        scene: 'workshop',
+        ask: 'A crate of colored glass has cracked, and the lanternmaker cannot remember the pattern.',
+        options: {
+          strong: { icon: 'strong', short: 'Lift the crate', long: 'Lift the heavy crate onto the workbench',
+            win: 'Up it goes! The glass pieces slide into a neat rainbow row.',
+            miss: 'The crate thumps down and a marble of glass rolls under a stool. Hide and seek begins.' },
+          quick: { icon: 'quick', short: 'Catch the marble', long: 'Catch the rolling glass marble before it escapes',
+            win: 'Snap! The marble is safe, and it shines like a tiny moon.',
+            miss: 'The marble zips into a boot. The boot is now a very fancy boot.' },
+          clever: { icon: 'clever', short: 'Match the colors', long: 'Match each glass piece to the pattern on the wall',
+            win: 'Red, gold, blue — the pattern returns, and the lanternmaker gasps with joy.',
+            miss: 'You invent a new pattern called Soup. The lanternmaker writes it down for later.' },
+          kind: { icon: 'kind', short: 'Cheer the maker', long: 'Cheer the worried lanternmaker until their hands stop shaking',
+            win: 'Your cheer steadies the room. The lanternmaker smiles and finds the missing piece.',
+            miss: 'The cheer becomes a hiccup chorus. It is not helpful, but it is excellent.' }
+        }
+      }
+    };
+
+    function bakeryStart() {
+      paintScene('bakery');
+      sayPages([
+        'The bakery door is open. The oven is cold. A baker stares at a gray lump on the counter.'
+      ], () => runObstacle('bakery', bakeryFinish));
+    }
+    function bakeryFinish() {
+      state.flags.bakerHelped = true;
+      state.honeyBuns += 2;
+      state.shards.orange = true;
+      updateHud();
+      paintScene('bakery');
+      sayPages([
+        'The baker presses two honey buns into your hands. "For the road," she says, "and for the light."',
+        'Behind the oven she finds a warm orange piece of glass. The first shard is yours!'
+      ], () => goHub());
+    }
+
+    function towerStart() {
+      paintScene('tower');
+      sayPages([
+        'The Bell Tower stands beside a sleeping windmill. The tower window wants green light.'
+      ], () => runMix('green', 'The mossy window will only open for green light.', () => {
+        runObstacle('tower', () => {
+          state.shards.green = true;
+          sayPages(['The bell rings once, and a green piece of glass drops into your lantern light. The second shard!'], () => goHub());
+        });
+      }));
+    }
+
+    function workshopStart() {
+      paintScene('workshop');
+      sayPages([
+        "The Lanternmaker's Workshop is full of quiet glass. A cabinet lock is covered in old runes, and the forge wants purple light."
+      ], () => runMix('purple', 'The cold forge will wake only for purple light.', () => {
+        runRunes(() => {
+          runObstacle('workshop', () => {
+            state.shards.purple = true;
+            sayPages(['The cabinet opens. Inside waits a purple piece of glass — the third shard!'], () => goHub());
+          });
+        });
+      }));
+    }
+
+    function visibleSkills(hero, optionKeys) {
+      const available = SKILLS.filter((s) => optionKeys.includes(s));
+      if (hero.readingStyle !== 'picture') return available;
+      const ranked = rankedSkills(hero.skills).filter((s) => available.includes(s));
+      const twoBest = ranked.slice(0, 2);
+      const rest = ranked.filter((s) => !twoBest.includes(s));
+      return twoBest.concat(rest).slice(0, 3);
+    }
+
+    function runObstacle(id, done) {
+      const ob = OBSTACLES[id];
+      passLantern(() => {
+        const hero = currentHero();
+        paintScene(ob.scene);
+        const keys = visibleSkills(hero, Object.keys(ob.options));
+        let html = '<p class="who">' + hero.name + '</p><p class="story">' + ob.ask + '</p><div class="choices">';
+        keys.forEach((skill) => {
+          const opt = ob.options[skill];
+          const label = hero.readingStyle === 'picture' ? opt.short : opt.long;
+          html += '<button class="choice" data-skill="' + skill + '">' + icon(opt.icon) + '<span>' + label + '</span></button>';
+        });
+        html += '</div>';
+        setPanel(html, ob.ask);
+        $('panel').querySelectorAll('[data-skill]').forEach((btn) => {
+          btn.onclick = guarded(() => chooseAction(id, btn.dataset.skill, done));
+        });
+      });
+    }
+
+    function chooseAction(id, skill, done) {
+      const hero = currentHero();
+      state.obstacle = { id, skill, actOut: false, helper: null, goBig: false, rerolled: false, usedSpecial: false };
+      showActionReady(done);
+    }
+
+    function showActionReady(done) {
+      const hero = currentHero();
+      const ob = state.obstacle;
+      const opt = OBSTACLES[ob.id].options[ob.skill];
+      let html = '<p class="who">' + hero.name + ' · ' + ob.skill + '</p><p class="story">' + (hero.readingStyle === 'picture' ? opt.short : opt.long) + '</p>';
+      html += '<div class="addons">';
+      html += '<button class="toggle' + (ob.actOut ? ' on' : '') + '" id="actOut">Act it out (+1 die)</button>';
+      state.heroes.filter((h) => h.color !== hero.color).forEach((h) => {
+        html += '<button class="toggle' + (ob.helper === h.color ? ' on' : '') + '" data-help="' + h.color + '">Help: ' + h.name + ' (+' + helpBonus(h) + ')</button>';
+      });
+      if (canGoBig(hero)) html += '<button class="toggle' + (ob.goBig ? ' on' : '') + '" id="goBig">Go big (need 2 sparks, +2 flames)</button>';
+      if (!hero.specialUsed) html += '<button class="toggle" id="special">Special: ' + hero.power + '</button>';
+      html += '</div><div class="row"><button class="btn" id="rollBtn">' + (realDice ? 'Enter real dice' : 'Roll') + '</button></div>';
+      setPanel(html, hero.name + ' is ready.');
+      $('actOut').onclick = () => { ob.actOut = !ob.actOut; showActionReady(done); };
+      if ($('goBig')) $('goBig').onclick = () => { ob.goBig = !ob.goBig; showActionReady(done); };
+      $('panel').querySelectorAll('[data-help]').forEach((btn) => {
+        btn.onclick = () => { ob.helper = ob.helper === btn.dataset.help ? null : btn.dataset.help; showActionReady(done); };
+      });
+      if ($('special')) $('special').onclick = guarded(() => {
+        hero.specialUsed = true;
+        ob.usedSpecial = true;
+        sfx.spark();
+        finishObstacle(true, false, done, opt.win);
+      });
+      $('rollBtn').onclick = guarded(() => beginRoll(done));
+    }
+
+    function diceCount() {
+      const hero = currentHero();
+      const ob = state.obstacle;
+      let n = hero.skills[ob.skill];
+      if (ob.actOut) n += 1;
+      if (ob.helper) n += helpBonus(state.heroes.find((h) => h.color === ob.helper));
+      return n;
+    }
+
+    function beginRoll(done) {
+      const n = diceCount();
+      if (realDice) return enterRealDice(n, done);
+      const dice = [];
+      for (let i = 0; i < n; i++) dice.push(1 + Math.floor(Math.random() * 6));
+      resolveDice(dice, done);
+    }
+
+    function enterRealDice(n, done) {
+      const faces = Array(n).fill(0);
+      function draw() {
+        let html = '<p class="story">Roll ' + n + ' real dice, then tap each result.</p><div class="dice-tray">';
+        faces.forEach((f, i) => { html += '<div class="die">' + (f || '?') + '</div>'; });
+        html += '</div><div class="real-dice">';
+        for (let v = 1; v <= 6; v++) html += '<button class="btn secondary" data-face="' + v + '">' + v + '</button>';
+        html += '</div>';
+        setPanel(html, 'Enter the real dice.');
+        $('panel').querySelectorAll('[data-face]').forEach((btn) => {
+          btn.onclick = () => {
+            const slot = faces.findIndex((f) => !f);
+            if (slot >= 0) faces[slot] = +btn.dataset.face;
+            if (faces.every(Boolean)) resolveDice(faces, done);
+            else draw();
+          };
+        });
+      }
+      draw();
+    }
+
+    function resolveDice(dice, done) {
+      sfx.dice();
+      const hero = currentHero();
+      const ob = state.obstacle;
+      const target = sparkTarget(hero);
+      const sparks = dice.filter((d) => d >= target).length;
+      const need = ob.goBig ? 2 : 1;
+      const success = sparks >= need;
+      let html = '<p class="story">Sparks are ' + target + '+. You made ' + sparks + ' spark' + (sparks === 1 ? '' : 's') + '.</p><div class="dice-tray">';
+      dice.forEach((d) => { html += '<div class="die' + (d >= target ? ' spark' : '') + '">' + d + '</div>'; });
+      html += '</div><div class="row"><button class="btn" id="seeOutcome">See what happens</button></div>';
+      setPanel(html, 'You made ' + sparks + ' sparks.');
+      if (success) sfx.spark(); else sfx.miss();
+      $('seeOutcome').onclick = guarded(() => {
+        const opt = OBSTACLES[ob.id].options[ob.skill];
+        if (!success && hero.readingStyle === 'picture' && !ob.rerolled) {
+          ob.rerolled = true;
+          setPanel('<p class="story">A miss! Picture readers get one free try again.</p><div class="row"><button class="btn" id="reroll">Try again</button></div>', 'Try again.');
+          $('reroll').onclick = guarded(() => beginRoll(done));
+          return;
+        }
+        if (success) finishObstacle(true, ob.goBig, done, opt.win);
+        else {
+          spendFlame();
+          maybeCampfire(() => finishObstacle(false, false, done, opt.miss));
+        }
+      });
+    }
+
+    function finishObstacle(success, goBig, done, text) {
+      if (success && goBig) addFlames(2);
+      setPanel('<p class="story">' + text + '</p><div class="row"><button class="btn" id="obNext">Next</button></div>', text);
+      $('obNext').onclick = guarded(() => {
+        nextTurn();
+        done();
+      });
+    }
+
+    function mixLights(a, b) {
+      const key = [a, b].slice().sort().join('+');
+      const table = { 'red+yellow': 'orange', 'blue+yellow': 'green', 'blue+red': 'purple' };
+      if (a === b) return a;
+      if (table[key]) return table[key];
+      if (a === 'white' || b === 'white') return a === 'white' ? b : a;
+      return 'muddy';
+    }
+
+    function runMix(target, prompt, done) {
+      paintScene(state.location === 'tower' ? 'tower' : 'workshop');
+      const picked = [];
+      function draw(msg) {
+        let html = '<p class="story">' + (msg || prompt) + '</p><div class="mix-picks">';
+        state.heroes.forEach((h) => {
+          html += '<button class="swatch" data-c="' + h.color + '" style="background:' + COLOR_HEX[h.color] + '">' + h.name + '</button>';
+        });
+        html += '</div>';
+        setPanel(html, prompt);
+        $('panel').querySelectorAll('[data-c]').forEach((btn) => {
+          btn.onclick = guarded(() => {
+            picked.push(btn.dataset.c);
+            if (picked.length < 2) {
+              draw('Now choose a second lantern.');
+              return;
+            }
+            const made = mixLights(picked[0], picked[1]);
+            const left = state.heroes.find((h) => h.color === picked[0]);
+            const right = state.heroes.find((h) => h.color === picked[1]);
+            sfx.mix();
+            if (made === target) {
+              sayPages(['Yes! ' + left.name + ' and ' + right.name + ' make ' + made + '.'], done);
+            } else {
+              picked.length = 0;
+              draw(left.name + ' and ' + right.name + ' make ' + made + ', not ' + target + '. Try another pair. It costs nothing.');
+            }
+          });
+        });
+      }
+      draw();
+    }
+
+    function runePuzzle() {
+      const d = partyRuneDifficulty();
+      if (d === 'picture') return { glyphs: ['sun', 'moon', 'star'], answer: ['sun', 'moon', 'star'], prompt: 'Copy the three glowing runes.', show: ['sun', 'moon', 'star'] };
+      if (d === 'word') return { glyphs: ['sun', 'moon', 'star', 'leaf'], answer: ['sun', 'moon', 'star', 'leaf'], prompt: 'Enter the four-rune code, left to right.', show: ['sun', 'moon', 'star', 'leaf'] };
+      return { glyphs: ['sun', 'moon', 'star', 'leaf', 'wave'], answer: ['wave', 'leaf', 'star', 'moon', 'sun'], prompt: 'Puzzle masters read the five runes backwards.', show: ['sun', 'moon', 'star', 'leaf', 'wave'] };
+    }
+
+    function runRunes(done) {
+      const puzzle = runePuzzle();
+      const entered = [];
+      function draw(msg) {
+        let html = '<p class="story">' + (msg || puzzle.prompt) + '</p><div class="rune-row">';
+        puzzle.show.forEach((g) => { html += '<div class="rune">' + icon(g) + '</div>'; });
+        html += '</div><p class="story">Your code: ' + (entered.join(' · ') || '…') + '</p><div class="rune-row">';
+        puzzle.glyphs.forEach((g) => { html += '<button class="rune" data-g="' + g + '">' + icon(g) + '</button>'; });
+        html += '</div>';
+        setPanel(html, puzzle.prompt);
+        $('panel').querySelectorAll('[data-g]').forEach((btn) => {
+          btn.onclick = guarded(() => {
+            entered.push(btn.dataset.g);
+            if (entered.length < puzzle.answer.length) { draw(); return; }
+            const ok = entered.every((g, i) => g === puzzle.answer[i]);
+            if (ok) {
+              sfx.spark();
+              sayPages(['The runes click. The cabinet lock sighs open.'], done);
+            } else {
+              entered.length = 0;
+              sfx.miss();
+              draw('The runes blink and reset. Look again — nobody gets stuck.');
+            }
+          });
+        });
+      }
+      draw();
+    }
+
+    function goSmudge() {
+      paintScene('alley');
+      passLantern(() => {
+        const hero = currentHero();
+        const ask = 'In a gray alley, a soot-sprite named Smudge hugs a cold hearth. "May I come with you?"';
+        setPanel(
+          '<p class="who">' + hero.name + '</p><p class="story">' + ask + '</p><div class="choices one">' +
+          '<button class="choice" data-s="invited">Invite Smudge along</button>' +
+          '<button class="choice" data-s="light">Give Smudge a light (−1 flame)</button>' +
+          '<button class="choice" data-s="promised">Promise to come back</button>' +
+          '</div>', ask);
+        $('panel').querySelectorAll('[data-s]').forEach((btn) => {
+          btn.onclick = guarded(() => {
+            const choice = btn.dataset.s;
+            state.flags.smudge = choice;
+            const after = () => {
+              nextTurn();
+              let text = 'Smudge nods and waits by the hearth.';
+              if (choice === 'invited') text = 'Smudge trots beside the keepers, leaving tiny warm footprints.';
+              if (choice === 'light') text = 'Smudge cups the little light and glows like a coal. "I will help when the wind comes."';
+              sayPages([text], () => goGust());
+            };
+            if (choice === 'light') {
+              spendFlame();
+              maybeCampfire(after);
+            } else after();
+          });
+        });
+      });
+    }
+
+    function goGust() {
+      paintScene('square');
+      sfx.gust();
+      const bonus = state.flags.smudge === 'promised' ? 2 : (state.flags.smudge ? 3 : 0);
+      state.gust = { rolls: [], bonus: bonus, index: 0 };
+      sayPages([
+        'A Great Gust races down the street and tries to blow the lanterns out!',
+        state.flags.smudge === 'invited' ? 'Smudge hangs on and cheers. That help is worth 3 sparks.' :
+          state.flags.smudge === 'light' ? 'Smudge’s gifted light leans into the wind. That help is worth 3 sparks.' :
+            'Smudge promised to help from the alley. That help is worth 2 sparks.'
+      ], () => gustTurn());
+    }
+
+    function gustTurn() {
+      if (state.gust.rolls.length >= 4) return gustFinish();
+      state.turnIndex = state.gust.rolls.length;
+      passLantern(() => {
+        const hero = currentHero();
+        const skill = bestSkill(hero);
+        setPanel('<p class="who">' + hero.name + '</p><p class="story">Hold tight! Roll your best skill: ' + skill + ' (' + hero.skills[skill] + ' dice). No add-ons in the gust.</p><div class="row"><button class="btn" id="gustRoll">' + (realDice ? 'Enter real dice' : 'Roll') + '</button></div>', hero.name + ' rolls ' + skill);
+        $('gustRoll').onclick = guarded(() => {
+          const n = hero.skills[skill];
+          const finish = (dice) => {
+            sfx.dice();
+            const target = sparkTarget(hero);
+            const sparks = dice.filter((d) => d >= target).length;
+            state.gust.rolls.push({ name: hero.name, skill, dice, sparks });
+            let html = '<p class="story">' + hero.name + ' made ' + sparks + ' sparks.</p><div class="dice-tray">';
+            dice.forEach((d) => { html += '<div class="die' + (d >= target ? ' spark' : '') + '">' + d + '</div>'; });
+            html += '</div><div class="row"><button class="btn" id="gustNext">Next</button></div>';
+            setPanel(html, hero.name + ' made ' + sparks + ' sparks.');
+            $('gustNext').onclick = guarded(() => gustTurn());
+          };
+          if (!realDice) {
+            const dice = [];
+            for (let i = 0; i < n; i++) dice.push(1 + Math.floor(Math.random() * 6));
+            finish(dice);
+          } else {
+            const faces = Array(n).fill(0);
+            const draw = () => {
+              let html = '<p class="story">Enter ' + n + ' real dice.</p><div class="dice-tray">';
+              faces.forEach((f) => { html += '<div class="die">' + (f || '?') + '</div>'; });
+              html += '</div><div class="real-dice">';
+              for (let v = 1; v <= 6; v++) html += '<button class="btn secondary" data-face="' + v + '">' + v + '</button>';
+              html += '</div>';
+              setPanel(html, 'Enter real dice');
+              $('panel').querySelectorAll('[data-face]').forEach((btn) => {
+                btn.onclick = () => {
+                  const slot = faces.findIndex((f) => !f);
+                  if (slot >= 0) faces[slot] = +btn.dataset.face;
+                  if (faces.every(Boolean)) finish(faces); else draw();
+                };
+              });
+            };
+            draw();
+          }
+        });
+      });
+    }
+
+    function gustFinish() {
+      const heroSparks = state.gust.rolls.reduce((s, r) => s + r.sparks, 0);
+      const total = heroSparks + state.gust.bonus;
+      const short = total < 6;
+      let loss = 0;
+      if (short && state.flames > 1) loss = Math.min(2, state.flames - 1);
+      state.flames -= loss;
+      updateHud();
+      state.flags.gustDone = true;
+      const text = short
+        ? 'The gust is strong. You gathered ' + total + ' sparks, short of 6. The lanterns dip, but the last flame stays. You lose ' + loss + ' flame' + (loss === 1 ? '' : 's') + '.'
+        : 'Together you gather ' + total + ' sparks! The Great Gust whooshes past, and the lanterns stay lit.';
+      sayPages([text], () => goTogether());
+    }
+
+    function goTogether() {
+      paintScene('finale');
+      state.together = {
+        red: { down: false, liftedAt: null },
+        yellow: { down: false, liftedAt: null },
+        blue: { down: false, liftedAt: null },
+        white: { down: false, liftedAt: null },
+        allLitSince: null,
+        complete: false
+      };
+      const text = 'At the Great Lantern, all four keepers must hold their lights together. Tap or hold each colored pad. A pad stays lit for a moment after a finger lifts.';
+      let html = '<p class="story">' + text + '</p><div class="together-pads">';
+      state.heroes.forEach((h) => {
+        html += '<button class="pad" data-pad="' + h.color + '" style="background:' + COLOR_HEX[h.color] + '">' + h.name + '</button>';
+      });
+      html += '</div><p class="story" id="togetherStatus">Waiting for four lights…</p>';
+      setPanel(html, text);
+      const pads = $('panel').querySelectorAll('[data-pad]');
+      function lit(color, now) {
+        const L = state.together[color];
+        if (L.down) return true;
+        if (L.liftedAt == null) return false;
+        return now - L.liftedAt < TOGETHER_GRACE_MS;
+      }
+      function tick() {
+        if (!state.together || state.together.complete) return;
+        const now = Date.now();
+        const all = COLORS.every((c) => lit(c, now));
+        pads.forEach((p) => p.classList.toggle('lit', lit(p.dataset.pad, now)));
+        if (all) {
+          if (state.together.allLitSince == null) state.together.allLitSince = now;
+          const held = now - state.together.allLitSince;
+          $('togetherStatus').textContent = 'Hold together… ' + Math.min(100, Math.round(held / TOGETHER_HOLD_MS * 100)) + '%';
+          if (held >= TOGETHER_HOLD_MS) {
+            state.together.complete = true;
+            finale();
+            return;
+          }
+        } else {
+          state.together.allLitSince = null;
+          if ($('togetherStatus')) $('togetherStatus').textContent = 'Waiting for four lights…';
+        }
+        requestAnimationFrame(tick);
+      }
+      pads.forEach((p) => {
+        const down = (ev) => { ev.preventDefault(); state.together[p.dataset.pad].down = true; };
+        const up = (ev) => { ev.preventDefault(); const L = state.together[p.dataset.pad]; L.down = false; L.liftedAt = Date.now(); };
+        p.addEventListener('pointerdown', down);
+        p.addEventListener('pointerup', up);
+        p.addEventListener('pointerleave', up);
+        p.addEventListener('pointercancel', up);
+      });
+      requestAnimationFrame(tick);
+    }
+
+    function finale() {
+      state.relit = true;
+      paintScene('finale');
+      sfx.fanfare();
+      updateHud();
+      const smudgeLine = state.flags.smudge === 'invited'
+        ? ' Smudge dances in the new gold light.'
+        : state.flags.smudge === 'light'
+          ? ' Smudge’s little coal shines like a star.'
+          : ' In the alley, Smudge sees the glow and smiles.';
+      sayPages([
+        'The three pieces of glass click into the Great Lantern. Color floods Emberwick — bread, bells, songs, and names.' + smudgeLine,
+        'The keepers grew braver tonight. Each one may raise a skill.'
+      ], () => growTurn());
+    }
+
+    function growTurn() {
+      if (state.growIndex >= 4) {
+        paintScene('finale');
+        sayPages(['Emberwick remembers. The Lantern Keepers rest, ready for whatever chapter comes next.'], () => {
+          setPanel('<p class="story">Chapter 1 complete. Play again from the title whenever you like.</p><div class="row"><button class="btn" id="again">Back to title</button></div>', 'Chapter complete.');
+          $('again').onclick = guarded(() => { show(titleScreen); renderTitleArt(); });
+        });
+        return;
+      }
+      state.turnIndex = state.growIndex;
+      passLantern(() => {
+        const hero = currentHero();
+        let html = '<p class="who">' + hero.name + '</p><p class="story">Raise one skill by 1. Skills stop at 4.</p><div class="grow-grid">';
+        SKILLS.forEach((s) => {
+          const maxed = hero.skills[s] >= 4;
+          html += '<button class="choice" data-grow="' + s + '"' + (maxed ? ' disabled' : '') + '>' + s + ' ' + hero.skills[s] + (maxed ? ' (max)' : ' → ' + (hero.skills[s] + 1)) + '</button>';
+        });
+        html += '</div>';
+        setPanel(html, hero.name + ', raise one skill.');
+        $('panel').querySelectorAll('[data-grow]').forEach((btn) => {
+          btn.onclick = guarded(() => {
+            hero.skills[btn.dataset.grow] += 1;
+            state.growIndex += 1;
+            growTurn();
+          });
+        });
+      });
+    }
+
+    /* ---------- boot ---------- */
+    function syncToggles() {
+      $('readToggle').textContent = 'Read to me: ' + (readToMe ? 'on' : 'off');
+      $('readToggle').classList.toggle('on', readToMe);
+      $('diceToggle').textContent = 'Real dice: ' + (realDice ? 'on' : 'off');
+      $('diceToggle').classList.toggle('on', realDice);
+      $('muteToggle').textContent = 'Sound: ' + (muted ? 'off' : 'on');
+      $('hudRead').classList.toggle('on', readToMe);
+      $('hudMute').textContent = muted ? 'Muted' : 'Sound';
+      if (!window.speechSynthesis) {
+        $('readToggle').classList.add('hidden');
+        $('hudRead').classList.add('hidden');
+      }
+    }
+
+    document.addEventListener('pointerdown', () => { ensureAudio(); }, { once: false });
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    document.addEventListener('dblclick', (e) => e.preventDefault());
+
+    $('startBtn').onclick = guarded(() => { ensureAudio(); sfx.chime(); show(heroScreen); renderHeroes(); });
+    $('heroBack').onclick = guarded(() => { show(titleScreen); renderTitleArt(); });
+    $('heroGo').onclick = guarded(() => { ensureAudio(); sfx.chime(); startGame(); });
+    $('readToggle').onclick = () => { readToMe = !readToMe; syncToggles(); if (readToMe) speak(lastSpeech || 'Read to me is on.'); };
+    $('hudRead').onclick = () => { readToMe = !readToMe; syncToggles(); if (readToMe) speak(lastSpeech); };
+    $('diceToggle').onclick = () => { realDice = !realDice; syncToggles(); };
+    $('muteToggle').onclick = () => { muted = !muted; syncToggles(); };
+    $('hudMute').onclick = () => { muted = !muted; syncToggles(); };
+    $('eatBun').onclick = guarded(() => {
+      if (state.honeyBuns <= 0 || state.flames >= 8) return;
+      state.honeyBuns -= 1;
+      addFlames(2);
+      sfx.chime();
+    });
+
+    renderTitleArt();
+    syncToggles();
+    show(titleScreen);
+  })();
+  </script>
+</body>
+</html>
