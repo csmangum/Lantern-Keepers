@@ -54,6 +54,7 @@ export {
 export {
   countSparks,
   obstacleDiceCount,
+  enteredDice,
   resolveRoll,
   rollObstacle,
   rollGust,

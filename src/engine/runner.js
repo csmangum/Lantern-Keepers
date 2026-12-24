@@ -17,7 +17,7 @@ import {
   shouldSkipStep,
   unfinishedLocations,
 } from './chapter.js';
-import { rollGust, rollObstacle } from './dice.js';
+import { obstacleDiceCount, rollGust, rollObstacle } from './dice.js';
 import {
   applyFlameDelta,
   applyGustPenalty,
@@ -37,6 +37,7 @@ import {
   helpBonusDice,
   heroById,
   obstacleOptionLabel,
+  sparkTargetFor,
   visibleObstacleSkills,
 } from './heroes.js';
 import { resolveMix } from './mix.js';
@@ -115,9 +116,9 @@ export function dispatch(state, action, chapter, rng) {
     case 'choose-action':
       return chooseAction(next, loaded, action, rng);
     case 'roll':
-      return rollChosenAction(next, loaded, rng);
+      return rollChosenAction(next, loaded, rng, action);
     case 'reroll':
-      return rerollObstacle(next, loaded, rng);
+      return rerollObstacle(next, loaded, rng, action);
     case 'choose-mix':
       return chooseMix(next, loaded, action);
     case 'choose':
@@ -127,7 +128,7 @@ export function dispatch(state, action, chapter, rng) {
     case 'submit-runes':
       return submitRunes(next, loaded, action);
     case 'gust-roll':
-      return gustRoll(next, loaded, rng);
+      return gustRoll(next, loaded, rng, action);
     case 'together-event':
       return togetherEvent(next, loaded, action);
     case 'together-tick':
@@ -164,7 +165,7 @@ export function getView(state, chapter) {
   }
 
   const step = getStep(loaded, state.stepId);
-  const hero = currentHero(state);
+  const hero = actingHero(state, step);
   const view = {
     finished: false,
     chapterId: state.chapterId,
@@ -196,7 +197,7 @@ export function getView(state, chapter) {
   if (state.phase === 'campfire') {
     return {
       ...view,
-      text: 'The lanterns went dark. Everyone huddles at the campfire, and the flames climb back up.',
+      text: 'The lanterns flicker out. The keepers sit by a campfire, share a story, and the flames come back — four warm lights.',
     };
   }
 
@@ -227,11 +228,18 @@ export function getView(state, chapter) {
         ...view,
         runes: state.runes,
       };
-    case 'gust':
+    case 'gust': {
+      const gustHero = state.gust ? state.heroes[state.gust.heroIndex] : hero;
+      const gustSkill = gustHero ? bestSkill(gustHero) : null;
       return {
         ...view,
         gust: state.gust,
+        gustSkill,
+        diceCount: gustHero && gustSkill ? gustHero.skills[gustSkill] : 0,
+        sparkTarget: gustHero ? sparkTargetFor(gustHero.readingStyle) : 4,
+        resultText: gustResultText(step, state.gust),
       };
+    }
     case 'together':
       return {
         ...view,
@@ -552,6 +560,9 @@ function chooseAction(state, chapter, action, _rng) {
     pending.dice = [];
     pending.settled = false;
     pending.flameDelta = 0;
+    if (action.skill && step.options && step.options[action.skill]) {
+      pending.skill = action.skill;
+    }
     state.obstacle = pending;
     state.phase = 'rolled';
     return state;
@@ -600,7 +611,7 @@ function chooseAction(state, chapter, action, _rng) {
  * @param {import('./types.js').Rng} rng
  * @returns {import('./types.js').GameState}
  */
-function rollChosenAction(state, chapter, rng) {
+function rollChosenAction(state, chapter, rng, action) {
   const step = getStep(chapter, state.stepId);
   if (step.type !== 'obstacle' || state.phase !== 'action-chosen' || !state.obstacle) {
     throw new Error('No chosen obstacle action is waiting to be rolled');
@@ -618,6 +629,7 @@ function rollChosenAction(state, chapter, rng) {
     actOut: pending.actOut,
     helper,
     goBig: pending.goBig,
+    dice: action && action.dice,
   });
   pending.dice = rolled.dice;
   pending.sparks = rolled.sparks;
@@ -634,7 +646,7 @@ function rollChosenAction(state, chapter, rng) {
  * @param {import('./types.js').Rng} rng
  * @returns {import('./types.js').GameState}
  */
-function rerollObstacle(state, chapter, rng) {
+function rerollObstacle(state, chapter, rng, action) {
   const step = getStep(chapter, state.stepId);
   if (step.type !== 'obstacle' || state.phase !== 'rolled' || !state.obstacle) {
     throw new Error('There is no roll to redo');
@@ -665,6 +677,7 @@ function rerollObstacle(state, chapter, rng) {
     actOut: pending.actOut,
     helper,
     goBig: pending.goBig,
+    dice: action && action.dice,
   });
   pending.dice = rolled.dice;
   pending.sparks = rolled.sparks;
@@ -838,7 +851,7 @@ function submitRunes(state, chapter, action) {
  * @param {import('./types.js').Rng} rng
  * @returns {import('./types.js').GameState}
  */
-function gustRoll(state, chapter, rng) {
+function gustRoll(state, chapter, rng, action) {
   const step = getStep(chapter, state.stepId);
   if (step.type !== 'gust' || !state.gust) {
     throw new Error('No gust is waiting');
@@ -848,7 +861,7 @@ function gustRoll(state, chapter, rng) {
   }
   const hero = state.heroes[state.gust.heroIndex];
   const skill = bestSkill(hero);
-  const rolled = rollGust({ rng, hero, skill });
+  const rolled = rollGust({ rng, hero, skill, dice: action && action.dice });
   state.gust.rolls.push({
     heroId: hero.id,
     skill,
@@ -1015,12 +1028,43 @@ function leaveStep(state, chapter, step) {
  */
 function passTarget(state, step) {
   if (step.type === 'gust' && state.gust) {
-    return state.heroes[state.gust.heroIndex];
+    const index = Math.min(state.gust.heroIndex, state.heroes.length - 1);
+    return state.heroes[index];
   }
   if (step.type === 'grow' && state.grow) {
-    return state.heroes[state.grow.heroIndex];
+    const index = Math.min(state.grow.heroIndex, state.heroes.length - 1);
+    return state.heroes[index];
   }
   return currentHero(state);
+}
+
+/**
+ * Hero whose turn it is for the current step, including gust and growth.
+ *
+ * @param {import('./types.js').GameState} state
+ * @param {import('./types.js').ChapterStep} step
+ * @returns {import('./types.js').Hero}
+ */
+function actingHero(state, step) {
+  return passTarget(state, step);
+}
+
+/**
+ * Gust result line from chapter templates, filled with the settled totals.
+ *
+ * @param {import('./types.js').ChapterStep} step
+ * @param {import('./types.js').GustPending | null} gust
+ * @returns {string}
+ */
+function gustResultText(step, gust) {
+  if (!gust || !gust.settled) return '';
+  const template = gust.success
+    ? (typeof step.win === 'string' ? step.win : 'Together you gather {total} sparks! The Great Gust whooshes past, and the lanterns stay lit.')
+    : (typeof step.miss === 'string' ? step.miss : 'The gust is strong. You gathered {total} sparks, short of 6. The lanterns dip, but the last flame stays. You lose {loss} flame{plural}.');
+  return template
+    .replaceAll('{total}', String(gust.total))
+    .replaceAll('{loss}', String(gust.flameLoss))
+    .replaceAll('{plural}', gust.flameLoss === 1 ? '' : 's');
 }
 
 /**
@@ -1051,6 +1095,15 @@ function obstacleView(view, state, step, hero) {
   } else if (pending && pending.special) {
     outcomeText = pending.success ? 'The special power works!' : '';
   }
+  const helper = pending && pending.helperId ? heroById(state.heroes, pending.helperId) : null;
+  const diceCount = pending && pending.skill
+    ? obstacleDiceCount({
+      hero,
+      skill: pending.skill,
+      actOut: pending.actOut,
+      helper,
+    })
+    : 0;
   return {
     ...view,
     options,
@@ -1067,6 +1120,8 @@ function obstacleView(view, state, step, hero) {
     obstacle: pending,
     outcomeText,
     helpBonus: helpBonusDice,
+    diceCount,
+    sparkTarget: sparkTargetFor(hero.readingStyle),
   };
 }
 

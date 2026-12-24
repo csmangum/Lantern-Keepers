@@ -1,4 +1,4 @@
-import { GO_BIG_SPARKS_NEEDED } from './constants.js';
+import { DIE_SIDES, GO_BIG_SPARKS_NEEDED } from './constants.js';
 import { helpBonusDice, sparkTargetFor } from './heroes.js';
 import { rollDice } from './rng.js';
 
@@ -52,7 +52,27 @@ export function resolveRoll({ dice, readingStyle, goBig = false }) {
 }
 
 /**
+ * Validate player-entered real dice faces.
+ *
+ * @param {unknown} dice
+ * @param {number} count
+ * @returns {number[]}
+ */
+export function enteredDice(dice, count) {
+  if (!Array.isArray(dice) || dice.length !== count) {
+    throw new Error(`Enter ${count} real dice`);
+  }
+  return dice.map((face) => {
+    if (!Number.isInteger(face) || face < 1 || face > DIE_SIDES) {
+      throw new Error(`Each real die must be a whole number from 1 to ${DIE_SIDES}`);
+    }
+    return face;
+  });
+}
+
+/**
  * Roll an obstacle and resolve sparks. Does not mutate game state.
+ * Pass `dice` to use real-table faces instead of the RNG.
  *
  * @param {object} input
  * @param {import('./types.js').Rng} input.rng
@@ -61,30 +81,34 @@ export function resolveRoll({ dice, readingStyle, goBig = false }) {
  * @param {boolean} [input.actOut]
  * @param {import('./types.js').Hero | null} [input.helper]
  * @param {boolean} [input.goBig]
+ * @param {number[]} [input.dice]
  * @returns {{ dice: number[], sparks: number, target: number, success: boolean, needed: number, diceCount: number }}
  */
-export function rollObstacle({ rng, hero, skill, actOut = false, helper = null, goBig = false }) {
+export function rollObstacle({ rng, hero, skill, actOut = false, helper = null, goBig = false, dice }) {
   const diceCount = obstacleDiceCount({ hero, skill, actOut, helper });
-  const dice = rollDice(rng, diceCount);
-  const resolved = resolveRoll({ dice, readingStyle: hero.readingStyle, goBig });
-  return { dice, diceCount, ...resolved };
+  const faces = dice ? enteredDice(dice, diceCount) : rollDice(rng, diceCount);
+  const resolved = resolveRoll({ dice: faces, readingStyle: hero.readingStyle, goBig });
+  return { dice: faces, diceCount, ...resolved };
 }
 
 /**
  * Gust roll: best skill only, no act-out, help, or Go big.
+ * Pass `dice` to use real-table faces instead of the RNG.
  *
  * @param {object} input
  * @param {import('./types.js').Rng} input.rng
  * @param {import('./types.js').Hero} input.hero
  * @param {import('./types.js').SkillName} input.skill
+ * @param {number[]} [input.dice]
  * @returns {{ dice: number[], sparks: number, target: number }}
  */
-export function rollGust({ rng, hero, skill }) {
-  const dice = rollDice(rng, hero.skills[skill]);
+export function rollGust({ rng, hero, skill, dice }) {
+  const count = hero.skills[skill];
+  const faces = dice ? enteredDice(dice, count) : rollDice(rng, count);
   const target = sparkTargetFor(hero.readingStyle);
   return {
-    dice,
+    dice: faces,
     target,
-    sparks: countSparks(dice, target),
+    sparks: countSparks(faces, target),
   };
 }

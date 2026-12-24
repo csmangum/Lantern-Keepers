@@ -1,19 +1,21 @@
 # The Lantern Keepers
 
-A story-driven party RPG for one family. This repository currently contains **Milestone 1: Engine** — rules, dice, state, the story runner, chapter validation, and unit tests. The playable UI comes later.
+A story-driven party RPG for one family. This repository currently contains **Milestone 2: Playable text** — Chapter 1 runs start to finish with plain panels driven by the Milestone 1 engine.
 
 ## Run and test
 
 ```bash
 npm install
 npm test
+npm run test:e2e
+npm run build
 ```
 
-`npm test` runs Vitest in Node. No browser is required for the engine.
+`npm test` runs Vitest in Node. `npm run test:e2e` builds the game and plays Chapter 1 in Playwright WebKit.
 
 ```bash
 npm run dev
-npm run build
+npm run preview
 ```
 
 The Vite `base` is `./`, so a production build works under a GitHub Pages subpath such as `/Lantern-Keepers/`.
@@ -27,6 +29,7 @@ src/
   ui/        scene renderer, panels, dice tray, HUD, journal, menu
   platform/  saving, audio, speech, wake lock, photos, install, backup
 tests/       Vitest rules tests and a tiny two-step sample chapter
+e2e/         Playwright Chapter 1 playthroughs
 ```
 
 ## Engine
@@ -44,6 +47,14 @@ const next = dispatch(state, { type: 'continue' }, chapter, createFaceRng([4, 5,
 Chapters are ordered lists of steps with stable ids. Supported types: `say`, `hub`, `obstacle`, `mix`, `choice`, `runes`, `gust`, `together`, `grow`. `loadChapter` validates on load and throws with the bad step's `id`.
 
 Save state includes `version: 2`. Version 1 saves stored flames as `lanternFlames` and omitted `honeyBuns`; `migrateSave` upgrades them.
+
+Real-table dice can be entered with `{ type: 'roll', dice: [4, 5, 6] }`, `{ type: 'reroll', dice }`, and `{ type: 'gust-roll', dice }`.
+
+## Play Chapter 1
+
+Open the title page, tap **Begin the chapter**, pick reading styles, and light the lanterns. The keepers use their default names until Milestone 4 adds hero creation. Toggle **Real dice** to enter tabletop faces instead of rolling in the browser.
+
+The playable UI is intentionally plain for this milestone: a scene label, story panel, and large buttons. Full SVG scenes, the lantern light circle, sound, photos, and PWA install come later.
 
 ## Milestone 1 decisions
 
@@ -63,6 +74,17 @@ Save state includes `version: 2`. Version 1 saves stored flames as `lanternFlame
 - Conditional `scene` and `after` arrays resolve from flags the same way text does.
 - Step grants such as bakery honey buns apply once per step id, even if a hub is re-entered.
 
+## Milestone 2 decisions
+
+- Chapter 1 story text, choices, obstacles, mix prompts, rune prompts, Smudge lines, gust lines, together prompt, campfire, and growth copy are ported from `reference/emberwick-prototype.html`.
+- Mix, runes, gust, together, and grow stay data steps; short interstitial prototype pages such as “The runes click…” are their own `say` steps so the engine can resume on them later.
+- Default party start uses Ember, Zip, Indigo, and Pearl. The setup page can set one reading style for everyone or a style per lantern, and Playwright uses that to cover picture, word, and puzzle playthroughs.
+- Real dice are a UI setting. The engine accepts entered faces so a resume cannot invent a different roll.
+- A special power may keep the chosen skill so the outcome still uses that option's win text.
+- Gust and growth views report the hero whose turn it is, even though those steps keep their own index instead of `turnIndex`.
+- Campfire copy matches the prototype, including the case where Smudge is given the last flame.
+- Fonts, SVG scenes, sound, IndexedDB, and the install page stay in later milestones. The running game still makes no runtime network requests.
+
 ## Prototype
 
-Open `reference/emberwick-prototype.html` in a browser to play Chapter 1, **The Darkening of Emberwick**. It is a standalone creative reference for story text, choices, SVG art, icons, colors, sound effects, and the paper cut-out algorithm. Milestone 1 implements the written rules as the source of truth; later milestones should carry the prototype's story and look into the engine.
+Open `reference/emberwick-prototype.html` in a browser to play Chapter 1, **The Darkening of Emberwick**. It is a standalone creative reference for story text, choices, SVG art, icons, colors, sound effects, and the paper cut-out algorithm. The written rules remain the source of truth; Chapter 1 content follows the prototype's story and choices.
