@@ -58,7 +58,7 @@
 
     /* Title */
     #titleScreen { position: relative; }
-    .title-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    .title-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #243044; }
     .title-stage svg, .scene-layer svg { width: 100%; height: 100%; display: block; }
     .title-card {
       position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
@@ -92,13 +92,17 @@
     .toggle.on { background: #d9f0c8; }
 
     /* Hero creation */
-    #heroScreen { padding: 10px; overflow: auto; }
+    #heroScreen { padding: 10px; overflow: hidden; }
+    .hero-actions {
+      flex: 0 0 auto; padding: 10px 0 4px;
+      background: linear-gradient(transparent, #1b2230 28%);
+    }
     .hero-head { text-align: center; }
     .hero-head h2 { margin: 4px 0; font-size: 34px; color: #f6ead2; }
     .hero-head p { margin: 0 0 8px; color: #f6ead2; font-size: 20px; }
     .hero-grid {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-      flex: 1; min-height: 0;
+      flex: 1; min-height: 0; overflow: auto; padding-bottom: 8px;
     }
     .hero-card {
       background: var(--panel); border: 3px solid #c9a36a; border-radius: 18px;
@@ -134,7 +138,7 @@
     .hud .spacer { flex: 1; }
     .stage-wrap { flex: 1.15; min-height: 180px; position: relative; overflow: hidden; }
     .stage { position: absolute; inset: 0; }
-    .scene-layer { position: absolute; inset: 0; }
+    .scene-layer { position: absolute; inset: 0; background: #243044; }
     .scene-layer svg { width: 100%; height: 100%; display: block; }
     .scene-layer.gray { filter: grayscale(1) saturate(0.15) brightness(0.72) contrast(1.05); }
     .scene-layer.color {
@@ -172,7 +176,7 @@
     .choice {
       min-height: 56px; text-align: left; padding: 10px 12px;
       border: 3px solid #8a5a28; border-radius: 14px; background: #fff;
-      font-size: 20px; display: flex; align-items: center; gap: 8px;
+      font-size: 24px; display: flex; align-items: center; gap: 8px;
     }
     .choice .ico { width: 36px; height: 36px; flex: 0 0 36px; }
     .addons { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -221,7 +225,13 @@
     }
     @media (max-width: 520px) {
       .hero-grid { grid-template-columns: 1fr; }
-      .title-card { bottom: 8px; }
+      #titleScreen { display: flex; flex-direction: column; }
+      .title-stage { flex: 1 1 42%; min-height: 220px; }
+      .title-card {
+        position: relative; left: auto; bottom: auto; transform: none;
+        width: auto; margin: 8px;
+      }
+      .title-card h1 { font-size: 32px; }
     }
     @media (orientation: portrait) {
       .stage-wrap { flex: 0.9; }
@@ -256,7 +266,7 @@
         <p>A blank name keeps the lantern’s own name. Add a photo or drawing if you like.</p>
       </div>
       <div class="hero-grid" id="heroGrid"></div>
-      <div class="row" style="padding:10px 0 4px">
+      <div class="row hero-actions">
         <button class="btn secondary" id="heroBack">Back</button>
         <button class="btn" id="heroGo">Light the lanterns</button>
       </div>
@@ -460,7 +470,7 @@
     function updateHud() {
       $('flameChip').textContent = 'Flames ' + state.flames + '/8';
       $('bunChip').textContent = 'Honey buns ' + state.honeyBuns;
-      $('eatBun').disabled = state.honeyBuns <= 0 || state.flames >= 8;
+      $('eatBun').disabled = state.honeyBuns <= 0 || state.flames >= 8 || state.flames <= 0 || !!state.pendingCampfire;
       applyLight();
     }
 
@@ -657,6 +667,21 @@
     function wrapScene(inner) {
       return '<svg viewBox="0 0 1180 520" preserveAspectRatio="xMidYMid meet">' + inner + '</svg>';
     }
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+    function smudgeCompanion(x, y) {
+      if (state.flags.smudge === 'invited') {
+        return '<g transform="translate(' + x + ',' + y + ') scale(0.9)">' + smudgeSvg() + '</g>';
+      }
+      if (state.flags.smudge === 'light') {
+        return '<g transform="translate(' + x + ',' + y + ') scale(0.7)">' + smudgeSvg() +
+          '<circle cx="0" cy="8" r="22" fill="rgba(240,180,41,0.28)"/></g>';
+      }
+      return '';
+    }
 
     function sceneSvg(name) {
       const sky = state.relit ? 'url(#skyWarm)' : 'url(#skyNight)';
@@ -678,7 +703,7 @@
           '<rect x="-18" y="-28" width="36" height="22" fill="#c9a36a" stroke="#2a2118" stroke-width="2"/>' +
           (lit ? '<circle cx="0" cy="36" r="120" fill="rgba(255,200,80,0.2)"/>' : '') +
           '</g>' +
-          (name === 'title' ? partyCast(248) : partyCast(310))
+          (name === 'title' ? partyCast(248) : partyCast(310) + smudgeCompanion(500, 318))
         );
       }
       if (name === 'square') {
@@ -693,7 +718,8 @@
           '<rect x="556" y="188" width="68" height="96" rx="8" fill="#d9c7a0" stroke="#2a2118" stroke-width="3"/>' +
           '<circle cx="590" cy="188" r="16" fill="#9ec4d8" stroke="#2a2118" stroke-width="2"/>' +
           cottage(70, 168, 170, 120, '#e2b07a', '#c45c26') +
-          '<text x="155" y="250" text-anchor="middle" font-size="22" fill="#2a2118">Bakery</text>' +
+          '<rect x="108" y="248" width="94" height="28" rx="6" fill="#f6ead2" stroke="#2a2118" stroke-width="2"/>' +
+          '<text x="155" y="268" text-anchor="middle" font-size="18" fill="#2a2118">Bakery</text>' +
           '<g transform="translate(860,70)">' +
           '<rect x="50" y="90" width="86" height="230" fill="#b9a27a" stroke="#2a2118" stroke-width="3"/>' +
           '<polygon points="36,90 93,18 150,90" fill="#6a7080" stroke="#2a2118" stroke-width="3"/>' +
@@ -703,7 +729,7 @@
           cottage(470, 150, 160, 110, '#d7c4e8', '#8a4ad6') +
           '<g transform="translate(330,340)">' + villagerSvg('#c98412', '#8a3b16') + '</g>' +
           '<g transform="translate(820,350)">' + villagerSvg('#3d6ad6', '#1d2f6a') + '</g>' +
-          partyCast(292)
+          partyCast(292) + smudgeCompanion(500, 330)
         );
       }
       if (name === 'bakery') {
@@ -822,7 +848,7 @@
         card.innerHTML =
           '<h3 class="title-font" style="color:' + (draft.color === 'white' ? '#8a5a28' : COLOR_HEX[draft.color]) + '">' + draft.color.toUpperCase() + ' lantern</h3>' +
           '<div class="portrait-wrap" id="port' + i + '">' + keeperSvg(draft.color, draft.portrait) + '</div>' +
-          '<input type="text" maxlength="16" placeholder="' + def.name + '" value="' + draft.name.replace(/"/g, '') + '" data-i="' + i + '">' +
+          '<input type="text" maxlength="16" placeholder="' + def.name + '" value="' + escapeHtml(draft.name) + '" data-i="' + i + '">' +
           '<div class="skills"><span>Strong ' + def.skills.strong + '</span><span>Quick ' + def.skills.quick + '</span><span>Clever ' + def.skills.clever + '</span><span>Kind ' + def.skills.kind + '</span></div>' +
           '<div class="style-row">' +
           ['picture', 'word', 'puzzle'].map((st) => '<button type="button" class="toggle' + (draft.readingStyle === st ? ' on' : '') + '" data-style="' + st + '" data-i="' + i + '">' +
@@ -847,11 +873,13 @@
           if (!file) return;
           const i = +inp.dataset.file;
           const img = new Image();
+          const url = URL.createObjectURL(file);
           img.onload = () => {
             heroDraft[i].portrait = cutOutPaper(img);
+            URL.revokeObjectURL(url);
             renderHeroes();
           };
-          img.src = URL.createObjectURL(file);
+          img.src = url;
         });
       });
     }
@@ -1081,7 +1109,7 @@
         const hero = currentHero();
         paintScene(ob.scene);
         const keys = visibleSkills(hero, Object.keys(ob.options));
-        let html = '<p class="who">' + hero.name + '</p><p class="story">' + ob.ask + '</p><div class="choices">';
+        let html = '<p class="who">' + escapeHtml(hero.name) + '</p><p class="story">' + ob.ask + '</p><div class="choices">';
         keys.forEach((skill) => {
           const opt = ob.options[skill];
           const label = hero.readingStyle === 'picture' ? opt.short : opt.long;
@@ -1105,11 +1133,11 @@
       const hero = currentHero();
       const ob = state.obstacle;
       const opt = OBSTACLES[ob.id].options[ob.skill];
-      let html = '<p class="who">' + hero.name + ' · ' + ob.skill + '</p><p class="story">' + (hero.readingStyle === 'picture' ? opt.short : opt.long) + '</p>';
+      let html = '<p class="who">' + escapeHtml(hero.name) + ' · ' + ob.skill + '</p><p class="story">' + (hero.readingStyle === 'picture' ? opt.short : opt.long) + '</p>';
       html += '<div class="addons">';
       html += '<button class="toggle' + (ob.actOut ? ' on' : '') + '" id="actOut">Act it out (+1 die)</button>';
       state.heroes.filter((h) => h.color !== hero.color).forEach((h) => {
-        html += '<button class="toggle' + (ob.helper === h.color ? ' on' : '') + '" data-help="' + h.color + '">Help: ' + h.name + ' (+' + helpBonus(h) + ')</button>';
+        html += '<button class="toggle' + (ob.helper === h.color ? ' on' : '') + '" data-help="' + h.color + '">Help: ' + escapeHtml(h.name) + ' (+' + helpBonus(h) + ')</button>';
       });
       if (canGoBig(hero)) html += '<button class="toggle' + (ob.goBig ? ' on' : '') + '" id="goBig">Go big (need 2 sparks, +2 flames)</button>';
       if (!hero.specialUsed) html += '<button class="toggle" id="special">Special: ' + hero.power + '</button>';
@@ -1220,12 +1248,16 @@
       function draw(msg) {
         let html = '<p class="story">' + (msg || prompt) + '</p><div class="mix-picks">';
         state.heroes.forEach((h) => {
-          html += '<button class="swatch" data-c="' + h.color + '" style="background:' + COLOR_HEX[h.color] + '">' + h.name + '</button>';
+          html += '<button class="swatch" data-c="' + h.color + '" style="background:' + COLOR_HEX[h.color] + '">' + escapeHtml(h.name) + '</button>';
         });
         html += '</div>';
         setPanel(html, prompt);
         $('panel').querySelectorAll('[data-c]').forEach((btn) => {
           btn.onclick = guarded(() => {
+            if (picked.length === 1 && picked[0] === btn.dataset.c) {
+              draw('Choose a different second lantern.');
+              return;
+            }
             picked.push(btn.dataset.c);
             if (picked.length < 2) {
               draw('Now choose a second lantern.');
@@ -1239,7 +1271,7 @@
               sayPages(['Yes! ' + left.name + ' and ' + right.name + ' make ' + made + '.'], done);
             } else {
               picked.length = 0;
-              draw(left.name + ' and ' + right.name + ' make ' + made + ', not ' + target + '. Try another pair. It costs nothing.');
+              draw(escapeHtml(left.name) + ' and ' + escapeHtml(right.name) + ' make ' + made + ', not ' + target + '. Try another pair. It costs nothing.');
             }
           });
         });
@@ -1289,7 +1321,7 @@
         const hero = currentHero();
         const ask = 'In a gray alley, a soot-sprite named Smudge hugs a cold hearth. "May I come with you?"';
         setPanel(
-          '<p class="who">' + hero.name + '</p><p class="story">' + ask + '</p><div class="choices one">' +
+          '<p class="who">' + escapeHtml(hero.name) + '</p><p class="story">' + ask + '</p><div class="choices one">' +
           '<button class="choice" data-s="invited">Invite Smudge along</button>' +
           '<button class="choice" data-s="light">Give Smudge a light (−1 flame)</button>' +
           '<button class="choice" data-s="promised">Promise to come back</button>' +
@@ -1333,7 +1365,7 @@
       passLantern(() => {
         const hero = currentHero();
         const skill = bestSkill(hero);
-        setPanel('<p class="who">' + hero.name + '</p><p class="story">Hold tight! Roll your best skill: ' + skill + ' (' + hero.skills[skill] + ' dice). No add-ons in the gust.</p><div class="row"><button class="btn" id="gustRoll">' + (realDice ? 'Enter real dice' : 'Roll') + '</button></div>', hero.name + ' rolls ' + skill);
+        setPanel('<p class="who">' + escapeHtml(hero.name) + '</p><p class="story">Hold tight! Roll your best skill: ' + skill + ' (' + hero.skills[skill] + ' dice). No add-ons in the gust.</p><div class="row"><button class="btn" id="gustRoll">' + (realDice ? 'Enter real dice' : 'Roll') + '</button></div>', hero.name + ' rolls ' + skill);
         $('gustRoll').onclick = guarded(() => {
           const n = hero.skills[skill];
           const finish = (dice) => {
@@ -1341,7 +1373,7 @@
             const target = sparkTarget(hero);
             const sparks = dice.filter((d) => d >= target).length;
             state.gust.rolls.push({ name: hero.name, skill, dice, sparks });
-            let html = '<p class="story">' + hero.name + ' made ' + sparks + ' sparks.</p><div class="dice-tray">';
+            let html = '<p class="story">' + escapeHtml(hero.name) + ' made ' + sparks + ' sparks.</p><div class="dice-tray">';
             dice.forEach((d) => { html += '<div class="die' + (d >= target ? ' spark' : '') + '">' + d + '</div>'; });
             html += '</div><div class="row"><button class="btn" id="gustNext">Next</button></div>';
             setPanel(html, hero.name + ' made ' + sparks + ' sparks.');
@@ -1402,7 +1434,7 @@
       const text = 'At the Great Lantern, all four keepers must hold their lights together. Tap or hold each colored pad. A pad stays lit for a moment after a finger lifts.';
       let html = '<p class="story">' + text + '</p><div class="together-pads">';
       state.heroes.forEach((h) => {
-        html += '<button class="pad" data-pad="' + h.color + '" style="background:' + COLOR_HEX[h.color] + '">' + h.name + '</button>';
+        html += '<button class="pad" data-pad="' + h.color + '" style="background:' + COLOR_HEX[h.color] + '">' + escapeHtml(h.name) + '</button>';
       });
       html += '</div><p class="story" id="togetherStatus">Waiting for four lights…</p>';
       setPanel(html, text);
@@ -1434,7 +1466,7 @@
         requestAnimationFrame(tick);
       }
       pads.forEach((p) => {
-        const down = (ev) => { ev.preventDefault(); state.together[p.dataset.pad].down = true; };
+        const down = (ev) => { ev.preventDefault(); if (!tapOk()) return; state.together[p.dataset.pad].down = true; };
         const up = (ev) => { ev.preventDefault(); const L = state.together[p.dataset.pad]; L.down = false; L.liftedAt = Date.now(); };
         p.addEventListener('pointerdown', down);
         p.addEventListener('pointerup', up);
@@ -1472,7 +1504,7 @@
       state.turnIndex = state.growIndex;
       passLantern(() => {
         const hero = currentHero();
-        let html = '<p class="who">' + hero.name + '</p><p class="story">Raise one skill by 1. Skills stop at 4.</p><div class="grow-grid">';
+        let html = '<p class="who">' + escapeHtml(hero.name) + '</p><p class="story">Raise one skill by 1. Skills stop at 4.</p><div class="grow-grid">';
         SKILLS.forEach((s) => {
           const maxed = hero.skills[s] >= 4;
           html += '<button class="choice" data-grow="' + s + '"' + (maxed ? ' disabled' : '') + '>' + s + ' ' + hero.skills[s] + (maxed ? ' (max)' : ' → ' + (hero.skills[s] + 1)) + '</button>';
@@ -1481,6 +1513,7 @@
         setPanel(html, hero.name + ', raise one skill.');
         $('panel').querySelectorAll('[data-grow]').forEach((btn) => {
           btn.onclick = guarded(() => {
+            if (hero.skills[btn.dataset.grow] >= 4) return;
             hero.skills[btn.dataset.grow] += 1;
             state.growIndex += 1;
             growTurn();
@@ -1517,7 +1550,7 @@
     $('muteToggle').onclick = () => { muted = !muted; syncToggles(); };
     $('hudMute').onclick = () => { muted = !muted; syncToggles(); };
     $('eatBun').onclick = guarded(() => {
-      if (state.honeyBuns <= 0 || state.flames >= 8) return;
+      if (state.honeyBuns <= 0 || state.flames >= 8 || state.flames <= 0 || state.pendingCampfire) return;
       state.honeyBuns -= 1;
       addFlames(2);
       sfx.chime();
