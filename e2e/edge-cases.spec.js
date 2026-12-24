@@ -24,6 +24,34 @@ async function reachBakeryObstacle(page) {
   await tap(page, 'pass');
 }
 
+function isLocalRequest(url) {
+  if (url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('about:')) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
+  } catch {
+    return false;
+  }
+}
+
+test('title screen makes no external network requests', async ({ page }) => {
+  const external = [];
+  page.on('request', (request) => {
+    if (!isLocalRequest(request.url())) external.push(request.url());
+  });
+  await page.route('**/*', (route) => {
+    if (!isLocalRequest(route.request().url())) {
+      external.push(route.request().url());
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('begin')).toBeVisible();
+  await expect(page.locator('.scene-layer.color')).toHaveCount(1);
+  expect(external, external.join('\n')).toEqual([]);
+});
+
 test('tap guard ignores a second Next during the page-change lock', async ({ page }) => {
   await startParty(page, 'word');
   const first = await page.getByTestId('story').innerText();
@@ -85,6 +113,34 @@ test('mixing the same lantern twice asks for a different second lantern', async 
   await tap(page, 'mix-blue');
   await tap(page, 'mix-yellow');
   await expect(page.getByTestId('story')).toContainText('make green');
+});
+
+test('phone bakery choices stay reachable without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await startParty(page, 'word');
+  await reachBakeryObstacle(page);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+  const last = page.locator('[data-skill]').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeVisible();
+  const box = await last.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(48);
+});
+
+test('Read to me hides when speechSynthesis is missing', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => undefined });
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('begin')).toBeVisible();
+  await expect(page.getByTestId('read-to-me')).toHaveCount(0);
+  await tap(page, 'begin');
+  await tap(page, 'style-all-word');
+  await tap(page, 'start-party');
+  await expect(page.getByTestId('hud-read')).toHaveCount(0);
 });
 
 test('together succeeds with a simultaneous four-pad hold', async ({ page }) => {

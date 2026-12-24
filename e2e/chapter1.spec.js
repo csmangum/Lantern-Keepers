@@ -46,11 +46,32 @@ async function holdTogether(page) {
   await tap(page, 'next');
 }
 
+function isLocalRequest(url) {
+  if (url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('about:')) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
+  } catch {
+    return false;
+  }
+}
+
 async function playChapter(page, style) {
   const errors = [];
+  const external = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
+  });
+  page.on('request', (request) => {
+    if (!isLocalRequest(request.url())) external.push(request.url());
+  });
+  await page.route('**/*', (route) => {
+    if (!isLocalRequest(route.request().url())) {
+      external.push(route.request().url());
+      return route.abort();
+    }
+    return route.continue();
   });
 
   await page.goto('/');
@@ -137,6 +158,7 @@ async function playChapter(page, style) {
   await expect(page.getByTestId('again')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Chapter 1 complete' })).toBeVisible();
   expect(errors, errors.join('\n')).toEqual([]);
+  expect(external, external.join('\n')).toEqual([]);
 }
 
 test('plays Chapter 1 start to finish with word readers', async ({ page }) => {
