@@ -99,6 +99,8 @@ Pushes to `main` run `.github/workflows/deploy.yml`: `npm ci`, `npm test`, `npm 
 - Reading-style setup stays until Milestone 4 hero creation, styled with the prototype keeper portraits.
 - Audio starts only after a tap. Speech starts only after Read to me is turned on. The Read buttons hide when `speechSynthesis` is missing.
 - Fonts live in `src/fonts/` and load through `@font-face` relative URLs so they work under a Pages subpath.
+- On a 390×760 phone the HUD wraps and the story panel keeps every obstacle choice reachable. iPad landscape story text stays 24px.
+- The Pages workflow configures GitHub Pages, builds `dist/`, and deploys that artifact.
 - Photos, IndexedDB, the install page, and the service worker stay in later milestones.
 
 ## Prototype

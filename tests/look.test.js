@@ -35,6 +35,17 @@ describe('milestone 3 look', () => {
     expect(prototype).toContain('M20 32 C8 22 10 10 20 16 C30 10 32 22 20 32Z');
   });
 
+  it('configures GitHub Pages with configure-pages, artifact upload, and deploy-pages', () => {
+    const workflow = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+    expect(workflow).toContain('actions/configure-pages@v5');
+    expect(workflow).toContain('actions/upload-pages-artifact@v3');
+    expect(workflow).toContain('path: dist');
+    expect(workflow).toContain('actions/deploy-pages@v4');
+    expect(workflow).toContain('pages: write');
+    expect(workflow).toContain('id-token: write');
+    expect(workflow).toContain('contents: read');
+  });
+
   it('bundles Andika and Londrina Solid as local font files', () => {
     const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
     expect(css).toContain('Andika-Regular.woff2');

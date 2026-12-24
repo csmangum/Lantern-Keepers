@@ -340,6 +340,10 @@ input[type="text"] { -webkit-user-select: text; user-select: text; }
   .hero-grid { grid-template-columns: 1fr 1fr; }
   .choices { grid-template-columns: 1fr; }
 }
+@media (orientation: portrait) {
+  .stage-wrap { flex: 0.9; }
+  .panel { flex: 1.1; }
+}
 @media (max-width: 520px) {
   .hero-grid { grid-template-columns: 1fr; }
   #titleScreen { display: flex; flex-direction: column; }
@@ -353,11 +357,15 @@ input[type="text"] { -webkit-user-select: text; user-select: text; }
     margin: 8px;
   }
   .title-card h1 { font-size: 32px; }
-  .story, .choice { font-size: 22px; }
-}
-@media (orientation: portrait) {
-  .stage-wrap { flex: 0.9; }
-  .panel { flex: 1.1; }
+  .hud { padding: 4px 6px; gap: 4px; }
+  .hud .spacer { display: none; }
+  .hud .chip { font-size: 15px; padding: 4px 6px; }
+  .hud .toggle { font-size: 15px; padding: 6px 8px; }
+  .stage-wrap { flex: 0.4; min-height: 112px; }
+  .panel { flex: 1.6; min-height: 340px; gap: 6px; padding: 8px 10px 10px; }
+  .choices { gap: 6px; }
+  .choice { padding: 6px 8px; min-height: 48px; }
+  .story, .choice { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-layer.color, .lantern-glow, .stage.relit .scene-layer.gray { transition: none; }
